@@ -1,12 +1,10 @@
-import Link from "next/link";
+import { SiteLayout } from "./site-layout";
+import { SiteNav } from "./site-nav";
 
 export default function Home() {
   return (
-    <main>
-      <h1>gr-ch</h1>
-      <p>
-        <Link href="/books">Books</Link>
-      </p>
-    </main>
+    <SiteLayout rail={<SiteNav current="/" />}>
+      <h1 className="gr-title">gr-ch</h1>
+    </SiteLayout>
   );
 }

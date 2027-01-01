@@ -1,0 +1,85 @@
+:root {
+  --background: #ffffff;
+  --background-subtle: #fafafa;
+  --fill: #f2f2f2;
+  --border: #eaeaea;
+  --border-strong: #c9c9c9;
+  --text-muted: #4d4d4d;
+  --text: #171717;
+  --coral: #d9604e;
+  --peach: #c47a2e;
+  --sage: #5e9159;
+  --sky: #3f86be;
+  --lilac: #8c6cbe;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-control: 12px;
+  --radius-surface: 16px;
+  --radius-data: 0px;
+  --font-sans: var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  --font-illustration: "Patrick Hand", cursive;
+  --type-display: 72px;
+  --type-page-title: 32px;
+  --type-title: 24px;
+  --type-section: 24px;
+  --type-subsection: 20px;
+  --type-lede: 18px;
+  --type-body: 16px;
+  --type-compact: 14px;
+  --type-label: 13px;
+  --type-metadata: 13px;
+  --weight-regular: 400;
+  --weight-heading: 450;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --leading-body: 24px;
+  --leading-compact: 20px;
+  --leading-caption: 18px;
+  --leading-display: 72px;
+  --leading-page-title: 40px;
+  --leading-title: 32px;
+  --leading-section: 32px;
+  --leading-subsection: 26px;
+  --leading-lede: 28px;
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --easing-default: cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-width: 16rem;
+  --page-gutter: var(--space-6);
+  --touch-target: 44px;
+  --auth-reserve: 12rem;
+  --hairline: 1px;
+  --focus-ring: 2px;
+  --underline-offset: 0.18em;
+  --underline-offset-hover: 0.28em;
+  --tracking-page-title: -0.04em;
+  --skip-link-hide: -200%;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #000000;
+    --background-subtle: #0a0a0a;
+    --fill: #1a1a1a;
+    --border: #2e2e2e;
+    --border-strong: #454545;
+    --text-muted: #a1a1a1;
+    --text: #ededed;
+    --coral: #f08c7a;
+    --peach: #f2b36e;
+    --sage: #93c08c;
+    --sky: #7fb6e3;
+    --lilac: #b79be0;
+  }
+}
