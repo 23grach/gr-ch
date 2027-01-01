@@ -56,6 +56,21 @@ export function crossedAlert(
   return used >= alertAmount(limit, threshold);
 }
 
+export function findLimit(
+  config: UsageAlertConfig,
+  id: string,
+): UsageLimit {
+  const limit = config.limits.find((item) => item.id === id);
+  if (!limit) {
+    throw new Error(`Usage alert config is missing ${id}`);
+  }
+  return limit;
+}
+
+export function bytesToGigabytes(bytes: number): number {
+  return bytes / 1_000_000_000;
+}
+
 export function readUsageAlertConfig(value: unknown): UsageAlertConfig {
   if (typeof value !== "object" || value === null) {
     throw new Error("Usage alert config is missing");

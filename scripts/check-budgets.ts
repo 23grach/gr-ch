@@ -86,7 +86,9 @@ async function waitFor(url: string): Promise<void> {
       }
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
     }
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`Timed out waiting for ${url}`);
 }
@@ -249,9 +251,14 @@ async function main() {
   }
 
   const port = await freePort();
-  const server = spawn("npx", ["next", "start", "-p", String(port)], {
-    stdio: "ignore",
-  });
+  const server = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "-p", String(port)],
+    {
+      stdio: "ignore",
+      detached: true,
+    },
+  );
   try {
     await waitFor(`http://127.0.0.1:${port}/books`);
     for (const page of config.pages) {
@@ -274,8 +281,12 @@ async function main() {
       }
     }
   } finally {
-    if (server.exitCode === null) {
-      server.kill("SIGTERM");
+    if (server.pid && server.exitCode === null) {
+      try {
+        process.kill(-server.pid, "SIGTERM");
+      } catch {
+        server.kill("SIGTERM");
+      }
       await new Promise<void>((resolve) => {
         server.once("exit", () => resolve());
       });

@@ -43,6 +43,11 @@ test("usage alerts fire at 50% of each free limit", () => {
   assert.equal(alertAmount(snapshots, config.threshold), 0.5);
   assert.equal(crossedAlert(0.4, snapshots, config.threshold), false);
   assert.equal(crossedAlert(0.5, snapshots, config.threshold), true);
+  const storage = config.limits.find((limit) => limit.id === "neon-storage");
+  assert.ok(storage);
+  assert.equal(alertAmount(storage, config.threshold), 0.5);
+  assert.equal(crossedAlert(0.49, storage, config.threshold), false);
+  assert.equal(crossedAlert(0.5, storage, config.threshold), true);
 });
 
 test("usage alert config rejects a threshold other than 50%", () => {
@@ -73,4 +78,6 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.match(css, /color: var\(--text\);/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}/);
   assert.doesNotMatch(css, /@import/);
+  assert.match(css, /align-self: start;/);
+  assert.match(css, /position: sticky;/);
 });

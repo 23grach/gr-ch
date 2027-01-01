@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "tsx scripts/seed.ts && next build",
+    "build": "tsx scripts/seed.ts && tsx scripts/check-usage-alerts.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",

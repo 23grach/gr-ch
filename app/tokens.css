@@ -57,7 +57,7 @@
   --rail-width: 16rem;
   --page-gutter: var(--space-6);
   --touch-target: 44px;
-  --auth-reserve: 12rem;
+  --auth-reserve: 16rem;
   --hairline: 1px;
   --focus-ring: 2px;
   --underline-offset: 0.18em;
