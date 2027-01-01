@@ -1,5 +1,5 @@
 import { listBooks } from "@/lib/api";
-import { pickText } from "@/lib/text";
+import { BooksEditor } from "./books-editor";
 
 export const dynamic = "force-static";
 
@@ -8,14 +8,7 @@ export default async function BooksPage() {
   return (
     <main>
       <h1>Books</h1>
-      <ul>
-        {books.map((book) => (
-          <li key={book.id}>
-            <p>{pickText(book.title, "en")}</p>
-            <p className="authors">{pickText(book.authors, "en")}</p>
-          </li>
-        ))}
-      </ul>
+      <BooksEditor books={books} />
     </main>
   );
 }

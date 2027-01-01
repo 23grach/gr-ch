@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isLocalizedText, localized, pickText } from "../lib/text";
-import { createBook, listBooks, rejectPublicWrite } from "../lib/api";
+import { createBook, listBooks, rejectPublicWrite, updateBook } from "../lib/api";
 
 test("localized stores English and empty Russian by default", () => {
   assert.deepEqual(localized("The Pragmatic Programmer"), {
@@ -49,6 +49,18 @@ test("createBook rejects an empty English title", async () => {
     () =>
       createBook({
         slug: "the-pragmatic-programmer",
+        title: { en: " ", ru: "" },
+        authors: { en: "David Thomas and Andrew Hunt", ru: "" },
+      }),
+    /English book title is required/,
+  );
+});
+
+test("updateBook rejects an empty English title", async () => {
+  await assert.rejects(
+    () =>
+      updateBook({
+        id: "book-1",
         title: { en: " ", ru: "" },
         authors: { en: "David Thomas and Andrew Hunt", ru: "" },
       }),
