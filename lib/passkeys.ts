@@ -11,7 +11,7 @@ import type {
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { getSql } from "./db";
-import { OWNER_DISPLAY_NAME, OWNER_GITHUB_LOGIN } from "./owner";
+import { OWNER_DISPLAY_NAME, OWNER_USER_NAME } from "./owner";
 import { ensureAuthSchema, requestSite, saveChallenge } from "./auth";
 
 const OWNER_USER_ID = new TextEncoder().encode("gr-ch-owner");
@@ -64,7 +64,7 @@ export async function createRegisterOptions(request: Request) {
   const options = await generateRegistrationOptions({
     rpName: "gr-ch",
     rpID: site.rpID,
-    userName: OWNER_GITHUB_LOGIN,
+    userName: OWNER_USER_NAME,
     userDisplayName: OWNER_DISPLAY_NAME,
     userID: OWNER_USER_ID,
     attestationType: "none",

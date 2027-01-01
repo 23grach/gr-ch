@@ -3,7 +3,6 @@ import {
   clearCookie,
   deleteSessionToken,
   isSameOrigin,
-  OAUTH_STATE_COOKIE,
   readRequestCookie,
   requestSite,
   SESSION_COOKIE,
@@ -18,10 +17,6 @@ export async function POST(request: Request) {
   const site = requestSite(request);
   const response = Response.json({ ok: true });
   response.headers.append("set-cookie", clearCookie(SESSION_COOKIE, site.secure));
-  response.headers.append(
-    "set-cookie",
-    clearCookie(OAUTH_STATE_COOKIE, site.secure),
-  );
   response.headers.append(
     "set-cookie",
     clearCookie(CHALLENGE_COOKIE, site.secure),

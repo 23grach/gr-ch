@@ -2,7 +2,6 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getSql, hasDatabaseUrl } from "./db";
 
 export const SESSION_COOKIE = "grch_session";
-export const OAUTH_STATE_COOKIE = "grch_oauth_state";
 export const CHALLENGE_COOKIE = "grch_challenge";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 14;
 export const CHALLENGE_MAX_AGE = 60 * 5;
@@ -136,6 +135,20 @@ export async function ensureAuthSchema(): Promise<void> {
       challenge TEXT NOT NULL,
       kind TEXT NOT NULL,
       expires_at TIMESTAMPTZ NOT NULL
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS auth_owner (
+      id TEXT PRIMARY KEY,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
+    )
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS auth_login_attempts (
+      id TEXT PRIMARY KEY,
+      bucket TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
     )
   `;
 }

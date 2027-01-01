@@ -1,14 +1,16 @@
 import { isOwnerRequest } from "@/lib/auth";
 import { hasDatabaseUrl } from "@/lib/db";
-import { githubConfigured } from "@/lib/github";
 import { listPasskeys } from "@/lib/passkeys";
+import { hasOwnerPassword, hasSetupCode } from "@/lib/setup";
 
 export async function GET(request: Request) {
-  const passkeys =
-    hasDatabaseUrl() && process.env.AUTH_SECRET ? await listPasskeys() : [];
+  const ready = hasDatabaseUrl() && process.env.AUTH_SECRET;
+  const passkeys = ready ? await listPasskeys() : [];
+  const password = ready ? await hasOwnerPassword() : false;
   return Response.json({
     authenticated: await isOwnerRequest(request),
-    github: githubConfigured(),
+    password,
     passkey: passkeys.length > 0,
+    setup: !password && hasSetupCode(),
   });
 }

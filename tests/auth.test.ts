@@ -2,35 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PATCH } from "../app/api/books/route";
 import { GET as readSession } from "../app/api/auth/session/route";
-import { GET as githubCallback } from "../app/api/auth/github/callback/route";
+import { POST as setupOwner } from "../app/api/auth/setup/route";
+import { POST as loginWithPassword } from "../app/api/auth/password/route";
 import { POST as passkeyLoginVerify } from "../app/api/auth/passkey/login/verify/route";
 import { POST as passkeyRegisterOptions } from "../app/api/auth/passkey/register/options/route";
-import {
-  isOwnerGitHubUser,
-  OWNER_GITHUB_ID,
-  OWNER_GITHUB_LOGIN,
-  parseGitHubUser,
-} from "../lib/owner";
 import { isOwnerSessionToken } from "../lib/auth";
-
-test("GitHub login allows only Pavel's account", () => {
-  assert.equal(
-    isOwnerGitHubUser({ id: OWNER_GITHUB_ID, login: OWNER_GITHUB_LOGIN }),
-    true,
-  );
-});
-
-test("GitHub login denies a different user id", () => {
-  assert.equal(isOwnerGitHubUser({ id: 1, login: OWNER_GITHUB_LOGIN }), false);
-});
-
-test("GitHub login denies a different login name", () => {
-  assert.equal(isOwnerGitHubUser({ id: OWNER_GITHUB_ID, login: "octocat" }), false);
-});
-
-test("parseGitHubUser rejects a missing account", () => {
-  assert.equal(parseGitHubUser({ login: "octocat" }), null);
-});
+import {
+  hashPassword,
+  passwordIsLongEnough,
+  verifyPassword,
+} from "../lib/password";
+import { LOGIN_ATTEMPT_LIMIT } from "../lib/rate-limit";
+import { setupCodeMatches } from "../lib/setup";
 
 test("a missing session token is not the owner", async () => {
   assert.equal(await isOwnerSessionToken(undefined), false);
@@ -43,8 +26,9 @@ test("session reports a logged-out visitor", async () => {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     authenticated: false,
-    github: false,
+    password: false,
     passkey: false,
+    setup: false,
   });
 });
 
@@ -62,13 +46,6 @@ test("PATCH /api/books denies a write with no session", async () => {
   );
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Unauthorized" });
-});
-
-test("GitHub callback denies a request with no state or code", async () => {
-  const response = await githubCallback(
-    new Request("http://localhost/api/auth/github/callback"),
-  );
-  assert.equal(response.status, 401);
 });
 
 test("passkey login verification denies a request with no challenge", async () => {
@@ -93,4 +70,88 @@ test("passkey registration options deny a request with no owner session", async 
     }),
   );
   assert.equal(response.status, 401);
+});
+
+test("setup denies a request with no setup code", async () => {
+  const previousSecret = process.env.AUTH_SECRET;
+  const previousCode = process.env.SETUP_CODE;
+  process.env.AUTH_SECRET = "test-secret";
+  process.env.SETUP_CODE = "SETUP-CODE";
+  try {
+    const response = await setupOwner(
+      new Request("http://localhost/api/auth/setup", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost",
+        },
+        body: JSON.stringify({ password: "long-enough-password" }),
+      }),
+    );
+    assert.equal(response.status, 401);
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.AUTH_SECRET;
+    } else {
+      process.env.AUTH_SECRET = previousSecret;
+    }
+    if (previousCode === undefined) {
+      delete process.env.SETUP_CODE;
+    } else {
+      process.env.SETUP_CODE = previousCode;
+    }
+  }
+});
+
+test("password login denies a request with no stored owner", async () => {
+  const response = await loginWithPassword(
+    new Request("http://localhost/api/auth/password", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+      },
+      body: JSON.stringify({ password: "long-enough-password" }),
+    }),
+  );
+  assert.equal(response.status, 401);
+});
+
+test("the setup code matches only the configured value", () => {
+  const previousSecret = process.env.AUTH_SECRET;
+  const previousCode = process.env.SETUP_CODE;
+  process.env.AUTH_SECRET = "test-secret";
+  process.env.SETUP_CODE = "SETUP-CODE";
+  try {
+    assert.equal(setupCodeMatches("SETUP-CODE"), true);
+    assert.equal(setupCodeMatches("OTHER-CODE"), false);
+    assert.equal(setupCodeMatches(undefined), false);
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.AUTH_SECRET;
+    } else {
+      process.env.AUTH_SECRET = previousSecret;
+    }
+    if (previousCode === undefined) {
+      delete process.env.SETUP_CODE;
+    } else {
+      process.env.SETUP_CODE = previousCode;
+    }
+  }
+});
+
+test("a short password is rejected", () => {
+  assert.equal(passwordIsLongEnough("short"), false);
+  assert.equal(passwordIsLongEnough("long-enough"), true);
+});
+
+test("argon2id accepts the owner password and rejects another", async () => {
+  const stored = await hashPassword("owner-password");
+  assert.equal(stored.startsWith("$argon2id$"), true);
+  assert.equal(await verifyPassword("owner-password", stored), true);
+  assert.equal(await verifyPassword("other-password", stored), false);
+});
+
+test("login allows five attempts in the window", () => {
+  assert.equal(LOGIN_ATTEMPT_LIMIT, 5);
 });
