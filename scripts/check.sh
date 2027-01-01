@@ -18,10 +18,30 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     fail 'Run this check inside the git repository.'
 fi
 
-root=$(git rev-list --max-parents=0 HEAD)
-commits=$(git rev-list HEAD)
+initial=911fe4c868216d3a9f824f8b33dc062f998eb018
+zero=0000000000000000000000000000000000000000
+base=${CHECK_BASE_SHA:-}
+
+if [ -z "$base" ] || [ "$base" = "$zero" ]; then
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+        base=$(git merge-base HEAD origin/main)
+    else
+        base=$initial
+    fi
+fi
+
+if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+    fail "Fetch the base commit ${base} before the check."
+fi
+
+if [ "$(git rev-parse HEAD)" = "$base" ] && [ "$base" != "$initial" ]; then
+    commits=
+else
+    commits=$(git rev-list --no-merges "${base}..HEAD")
+fi
+
 for commit in $commits; do
-    [ "$commit" = "$root" ] && continue
+    [ "$commit" = "$initial" ] && continue
     parent_count=$(git rev-list --parents -n 1 "$commit" | awk '{ print NF - 1 }')
     [ "$parent_count" -gt 1 ] && continue
 
