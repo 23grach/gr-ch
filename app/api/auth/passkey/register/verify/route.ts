@@ -10,6 +10,7 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { verifyRegister } from "@/lib/passkeys";
+import { readJson } from "@/lib/rate-limit";
 
 function isRegistrationResponse(
   value: unknown,
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   if (!challenge) {
     return unauthorized();
   }
-  const body: unknown = await request.json();
+  const body = await readJson(request);
   if (!isRegistrationResponse(body)) {
     return unauthorized();
   }

@@ -110,7 +110,9 @@ export function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-export async function ensureAuthSchema(): Promise<void> {
+let authSchemaReady: Promise<void> | null = null;
+
+async function createAuthSchema(): Promise<void> {
   const sql = getSql();
   await sql`
     CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -145,12 +147,22 @@ export async function ensureAuthSchema(): Promise<void> {
     )
   `;
   await sql`
-    CREATE TABLE IF NOT EXISTS auth_login_attempts (
-      id TEXT PRIMARY KEY,
-      bucket TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL
+    CREATE TABLE IF NOT EXISTS auth_login_limits (
+      bucket TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      window_start TIMESTAMPTZ NOT NULL
     )
   `;
+}
+
+export async function ensureAuthSchema(): Promise<void> {
+  if (!authSchemaReady) {
+    authSchemaReady = createAuthSchema().catch((error: unknown) => {
+      authSchemaReady = null;
+      throw error;
+    });
+  }
+  await authSchemaReady;
 }
 
 export async function createSession(): Promise<string> {
@@ -206,6 +218,10 @@ export async function saveChallenge(
 ): Promise<string> {
   await ensureAuthSchema();
   const sql = getSql();
+  await sql`
+    DELETE FROM auth_challenges
+    WHERE expires_at < NOW()
+  `;
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + CHALLENGE_MAX_AGE * 1000);
   await sql`

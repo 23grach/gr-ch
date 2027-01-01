@@ -79,6 +79,12 @@ li + li {
   width: 100%;
 }
 
+.auth label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 .auth input {
   max-width: 16rem;
 }

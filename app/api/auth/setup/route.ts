@@ -14,9 +14,9 @@ import {
   clearLoginAttempts,
   clientIp,
   loginBucket,
-  recordLoginAttempt,
+  readJson,
+  reserveLoginAttempt,
   tooManyAttempts,
-  tooManyLoginAttempts,
 } from "@/lib/rate-limit";
 import {
   createOwnerPassword,
@@ -29,28 +29,24 @@ export async function POST(request: Request) {
     return unauthorized();
   }
   const bucket = loginBucket("setup", clientIp(request));
-  if (await tooManyLoginAttempts(bucket)) {
+  if (!(await reserveLoginAttempt(bucket))) {
     return tooManyAttempts();
   }
   if (await hasOwnerPassword()) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
-  const body: unknown = await request.json();
+  const body = await readJson(request);
   if (typeof body !== "object" || body === null) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   const record = body as Record<string, unknown>;
   const code = typeof record.code === "string" ? record.code : undefined;
   const password = typeof record.password === "string" ? record.password : "";
   if (!setupCodeMatches(code) || !passwordIsLongEnough(password)) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   const created = await createOwnerPassword(password);
   if (!created) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   await clearLoginAttempts(bucket);

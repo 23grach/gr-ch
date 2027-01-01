@@ -9,5 +9,7 @@ export function getSql() {
   if (!url) {
     throw new Error("DATABASE_URL is not set");
   }
-  return neon(url);
+  return neon(url, {
+    fetchOptions: { cache: "no-store" },
+  });
 }
