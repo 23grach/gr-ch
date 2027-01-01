@@ -237,8 +237,7 @@ input:focus-visible,
   border: 0;
   border-bottom: var(--hairline) solid var(--border-strong);
   background: transparent;
-  color: inherit;
-  font: inherit;
+  font-family: inherit;
 }
 
 .gr-custom-edit {
@@ -249,8 +248,7 @@ input:focus-visible,
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
