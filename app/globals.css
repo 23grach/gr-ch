@@ -72,6 +72,17 @@ li + li {
   margin-bottom: 1.5rem;
 }
 
+.auth form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+}
+
+.auth input {
+  max-width: 16rem;
+}
+
 .auth button,
 .edit {
   background: none;

@@ -12,16 +12,24 @@ import { pickText, type LocalizedText } from "@/lib/text";
 
 type SessionState = {
   authenticated: boolean;
-  github: boolean;
+  password: boolean;
   passkey: boolean;
+  setup: boolean;
 };
 
 type FieldName = "title" | "authors";
 
+const loggedOut: SessionState = {
+  authenticated: false,
+  password: false,
+  passkey: false,
+  setup: false,
+};
+
 async function readSession(): Promise<SessionState> {
   const response = await fetch("/api/auth/session");
   if (!response.ok) {
-    return { authenticated: false, github: false, passkey: false };
+    return loggedOut;
   }
   return (await response.json()) as SessionState;
 }
@@ -38,16 +46,14 @@ async function readBooks(): Promise<Book[]> {
 export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   const router = useRouter();
   const [books, setBooks] = useState(initialBooks);
-  const [session, setSession] = useState<SessionState>({
-    authenticated: false,
-    github: false,
-    passkey: false,
-  });
+  const [session, setSession] = useState<SessionState>(loggedOut);
   const [editing, setEditing] = useState<{
     id: string;
     field: FieldName;
   } | null>(null);
   const [draft, setDraft] = useState("");
+  const [setupCode, setSetupCode] = useState("");
+  const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
 
   useEffect(() => {
@@ -68,17 +74,56 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
     router.refresh();
   }
 
+  async function completeSetup() {
+    setStatus("");
+    const response = await fetch("/api/auth/setup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: setupCode, password }),
+    });
+    if (response.status === 429) {
+      setStatus("Too many attempts. Try again later.");
+      return;
+    }
+    if (!response.ok) {
+      setStatus("Setup was not accepted.");
+      return;
+    }
+    setSetupCode("");
+    setPassword("");
+    await refreshSession();
+  }
+
+  async function loginWithPassword() {
+    setStatus("");
+    const response = await fetch("/api/auth/password", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (response.status === 429) {
+      setStatus("Too many attempts. Try again later.");
+      return;
+    }
+    if (!response.ok) {
+      setStatus("Password login failed.");
+      return;
+    }
+    setPassword("");
+    await refreshSession();
+  }
+
   async function loginWithPasskey() {
     setStatus("");
     if (!session.passkey) {
-      setStatus("Use GitHub once, then save a passkey.");
+      setStatus("Log in with the password, then save a passkey.");
       return;
     }
     const optionsResponse = await fetch("/api/auth/passkey/login/options", {
       method: "POST",
     });
     if (!optionsResponse.ok) {
-      setStatus("Passkey login is unavailable. Use GitHub once, then save a passkey.");
+      setStatus("Passkey login is unavailable. Use the password.");
       return;
     }
     const optionsJSON =
@@ -90,6 +135,10 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(assertion),
       });
+      if (verifyResponse.status === 429) {
+        setStatus("Too many attempts. Try again later.");
+        return;
+      }
       if (!verifyResponse.ok) {
         setStatus("Passkey login failed.");
         return;
@@ -123,6 +172,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
         return;
       }
       setStatus("Passkey saved.");
+      await refreshSession();
     } catch {
       setStatus("Passkey setup was cancelled.");
     }
@@ -133,8 +183,9 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
     setEditing(null);
     setSession({
       authenticated: false,
-      github: session.github,
+      password: session.password,
       passkey: session.passkey,
+      setup: false,
     });
     setStatus("");
     router.refresh();
@@ -185,7 +236,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
 
   return (
     <>
-      <p className="auth">
+      <div className="auth">
         {session.authenticated ? (
           <>
             <button type="button" onClick={() => void savePasskey()}>
@@ -195,19 +246,55 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
               Log out
             </button>
           </>
-        ) : (
+        ) : session.setup ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void completeSetup();
+            }}
+          >
+            <input
+              aria-label="Setup code"
+              autoComplete="one-time-code"
+              value={setupCode}
+              onChange={(event) => setSetupCode(event.target.value)}
+            />
+            <input
+              aria-label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button type="submit">Set password</button>
+          </form>
+        ) : session.password ? (
           <>
-            <button type="button" onClick={() => void loginWithPasskey()}>
-              Log in with a passkey
-            </button>
-            {session.github ? (
-              <a href="/api/auth/github">Log in with GitHub</a>
-            ) : (
-              <span>GitHub login is not configured</span>
-            )}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void loginWithPassword();
+              }}
+            >
+              <input
+                aria-label="Password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button type="submit">Log in</button>
+            </form>
+            {session.passkey ? (
+              <button type="button" onClick={() => void loginWithPasskey()}>
+                Log in with a passkey
+              </button>
+            ) : null}
           </>
+        ) : (
+          <span>Login is not configured</span>
         )}
-      </p>
+      </div>
       {status ? <p className="status">{status}</p> : null}
       <ul>
         {books.map((book) => (

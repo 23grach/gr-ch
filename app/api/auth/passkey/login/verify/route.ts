@@ -12,7 +12,16 @@ import {
   takeChallenge,
   unauthorized,
 } from "@/lib/auth";
+import { hasDatabaseUrl } from "@/lib/db";
 import { verifyLogin } from "@/lib/passkeys";
+import {
+  clearLoginAttempts,
+  clientIp,
+  loginBucket,
+  recordLoginAttempt,
+  tooManyAttempts,
+  tooManyLoginAttempts,
+} from "@/lib/rate-limit";
 
 function isAuthenticationResponse(
   value: unknown,
@@ -25,23 +34,30 @@ function isAuthenticationResponse(
 }
 
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) {
+  if (!isSameOrigin(request) || !hasDatabaseUrl()) {
     return unauthorized();
+  }
+  const bucket = loginBucket("passkey", clientIp(request));
+  if (await tooManyLoginAttempts(bucket)) {
+    return tooManyAttempts();
   }
   const challenge = await takeChallenge(
     readRequestCookie(request, CHALLENGE_COOKIE),
     "login",
   );
   if (!challenge) {
+    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   const body: unknown = await request.json();
   if (!isAuthenticationResponse(body)) {
+    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   const verified = await verifyLogin(request, body, challenge);
   const site = requestSite(request);
   if (!verified) {
+    await recordLoginAttempt(bucket);
     const denied = unauthorized();
     denied.headers.append(
       "set-cookie",
@@ -49,6 +65,7 @@ export async function POST(request: Request) {
     );
     return denied;
   }
+  await clearLoginAttempts(bucket);
   const token = await createSession();
   const response = Response.json({ ok: true });
   response.headers.append(
