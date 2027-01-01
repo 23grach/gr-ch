@@ -60,6 +60,7 @@ a:hover,
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible,
 .gr-skip-link:focus-visible {
   outline: var(--focus-ring) solid var(--text);
@@ -229,7 +230,10 @@ textarea:focus-visible,
   gap: var(--space-3);
 }
 
-.gr-custom-auth input {
+.gr-custom-auth input,
+.gr-custom-category-form input,
+.gr-custom-number,
+.gr-custom-select {
   display: block;
   width: 100%;
   min-height: var(--touch-target);
@@ -237,7 +241,38 @@ textarea:focus-visible,
   border: 0;
   border-bottom: var(--hairline) solid var(--border-strong);
   background: transparent;
+  color: inherit;
   font-family: inherit;
+}
+
+.gr-custom-book-tools,
+.gr-custom-category-form,
+.gr-custom-category-list,
+.gr-custom-book-field,
+.gr-custom-assign {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gr-custom-book-tools {
+  gap: var(--space-4);
+}
+
+.gr-custom-category-item,
+.gr-custom-read-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gr-custom-book-field {
+  margin-top: var(--space-2);
+}
+
+.gr-custom-assign .gr-custom-edit[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: var(--weight-medium);
 }
 
 .gr-custom-edit-field {
