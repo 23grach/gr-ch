@@ -13,6 +13,7 @@ import { pickText, type LocalizedText } from "@/lib/text";
 type SessionState = {
   authenticated: boolean;
   github: boolean;
+  passkey: boolean;
 };
 
 type FieldName = "title" | "authors";
@@ -20,7 +21,7 @@ type FieldName = "title" | "authors";
 async function readSession(): Promise<SessionState> {
   const response = await fetch("/api/auth/session");
   if (!response.ok) {
-    return { authenticated: false, github: false };
+    return { authenticated: false, github: false, passkey: false };
   }
   return (await response.json()) as SessionState;
 }
@@ -40,6 +41,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   const [session, setSession] = useState<SessionState>({
     authenticated: false,
     github: false,
+    passkey: false,
   });
   const [editing, setEditing] = useState<{
     id: string;
@@ -68,6 +70,10 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
 
   async function loginWithPasskey() {
     setStatus("");
+    if (!session.passkey) {
+      setStatus("Use GitHub once, then save a passkey.");
+      return;
+    }
     const optionsResponse = await fetch("/api/auth/passkey/login/options", {
       method: "POST",
     });
@@ -125,7 +131,11 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setEditing(null);
-    setSession({ authenticated: false, github: session.github });
+    setSession({
+      authenticated: false,
+      github: session.github,
+      passkey: session.passkey,
+    });
     setStatus("");
     router.refresh();
   }
