@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PATCH } from "../app/api/books/route";
+import { GET as readSession } from "../app/api/auth/session/route";
 import { GET as githubCallback } from "../app/api/auth/github/callback/route";
 import { POST as passkeyLoginVerify } from "../app/api/auth/passkey/login/verify/route";
 import { POST as passkeyRegisterOptions } from "../app/api/auth/passkey/register/options/route";
@@ -33,6 +34,18 @@ test("parseGitHubUser rejects a missing account", () => {
 
 test("a missing session token is not the owner", async () => {
   assert.equal(await isOwnerSessionToken(undefined), false);
+});
+
+test("session reports a logged-out visitor", async () => {
+  const response = await readSession(
+    new Request("http://localhost/api/auth/session"),
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    authenticated: false,
+    github: false,
+    passkey: false,
+  });
 });
 
 test("PATCH /api/books denies a write with no session", async () => {
