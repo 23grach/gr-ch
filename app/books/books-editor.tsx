@@ -6,7 +6,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from "@simplewebauthn/browser";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Book } from "@/lib/api";
 import { pickText, type LocalizedText } from "@/lib/text";
 import { SiteLayout } from "../site-layout";
@@ -58,6 +58,16 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   const [setupCode, setSetupCode] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
+  const editField = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const field = editField.current;
+    if (!field) {
+      return;
+    }
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight}px`;
+  }, [draft, editing]);
 
   useEffect(() => {
     void readSession().then(async (next) => {
@@ -335,14 +345,17 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
           {books.map((book) => (
             <li key={book.id} className="gr-custom-book">
               {editing?.id === book.id && editing.field === "title" ? (
-                <input
+                <textarea
+                  ref={editField}
                   aria-label="Book title"
                   className="gr-custom-edit-field gr-custom-book-title"
+                  rows={1}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => void saveEdit(book)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
+                      event.preventDefault();
                       event.currentTarget.blur();
                     }
                     if (event.key === "Escape") {
@@ -363,14 +376,17 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
                 <p className="gr-custom-book-title">{pickText(book.title, "en")}</p>
               )}
               {editing?.id === book.id && editing.field === "authors" ? (
-                <input
+                <textarea
+                  ref={editField}
                   aria-label="Book authors"
                   className="gr-custom-edit-field gr-meta"
+                  rows={1}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => void saveEdit(book)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
+                      event.preventDefault();
                       event.currentTarget.blur();
                     }
                     if (event.key === "Escape") {

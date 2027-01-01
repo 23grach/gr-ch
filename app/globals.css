@@ -60,6 +60,7 @@ a:hover,
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 .gr-skip-link:focus-visible {
   outline: var(--focus-ring) solid var(--text);
   outline-offset: var(--focus-ring);
@@ -228,8 +229,7 @@ input:focus-visible,
   gap: var(--space-3);
 }
 
-.gr-custom-auth input,
-.gr-custom-edit-field {
+.gr-custom-auth input {
   display: block;
   width: 100%;
   min-height: var(--touch-target);
@@ -240,9 +240,23 @@ input:focus-visible,
   font-family: inherit;
 }
 
+.gr-custom-edit-field {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-bottom: var(--hairline) solid var(--border-strong);
+  background: transparent;
+  font-family: inherit;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
 .gr-custom-edit {
-  display: flex;
-  align-items: center;
+  display: block;
   width: 100%;
   min-height: var(--touch-target);
   padding: 0;
@@ -250,20 +264,19 @@ input:focus-visible,
   background: none;
   font-family: inherit;
   text-align: left;
+  white-space: normal;
   cursor: pointer;
 }
 
 .gr-custom-book-title {
-  display: flex;
-  align-items: center;
+  display: block;
   min-height: var(--touch-target);
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
 
 .gr-custom-book .gr-meta {
-  display: flex;
-  align-items: center;
+  display: block;
   min-height: var(--touch-target);
 }
 
