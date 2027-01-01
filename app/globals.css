@@ -99,6 +99,12 @@ input:focus-visible,
   line-height: var(--leading-compact);
 }
 
+.gr-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
 .gr-nav a[aria-current="page"] {
   font-weight: var(--weight-medium);
   text-decoration-thickness: var(--focus-ring);
@@ -173,11 +179,12 @@ input:focus-visible,
 .gr-custom-rail {
   position: sticky;
   top: 0;
+  align-self: start;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-8);
-  min-height: calc(100svh - var(--page-gutter) - var(--page-gutter));
+  height: calc(100svh - var(--page-gutter) - var(--page-gutter));
   padding-block: var(--space-2);
 }
 
@@ -197,6 +204,11 @@ input:focus-visible,
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
+}
+
+.gr-custom-book {
+  display: flex;
+  flex-direction: column;
 }
 
 .gr-custom-book + .gr-custom-book {
@@ -225,13 +237,15 @@ input:focus-visible,
   border: 0;
   border-bottom: var(--hairline) solid var(--border-strong);
   background: transparent;
-  color: var(--text);
+  color: inherit;
   font: inherit;
 }
 
 .gr-custom-edit {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-height: var(--touch-target);
   padding: 0;
   border: 0;
   background: none;
@@ -242,20 +256,30 @@ input:focus-visible,
 }
 
 .gr-custom-book-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
   font-size: var(--type-body);
   line-height: var(--leading-body);
+}
+
+.gr-custom-book .gr-meta {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
 }
 
 @media (max-width: 800px) {
   .gr-custom-site {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
+    min-height: 0;
     padding: var(--space-4);
   }
 
   .gr-custom-rail {
     position: static;
-    min-height: 0;
+    height: auto;
   }
 }
 
