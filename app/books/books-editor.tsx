@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Book } from "@/lib/api";
 import { pickText, type LocalizedText } from "@/lib/text";
+import { SiteLayout } from "../site-layout";
+import { SiteNav } from "../site-nav";
 
 type SessionState = {
   authenticated: boolean;
@@ -237,136 +239,161 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
     router.refresh();
   }
 
-  return (
-    <>
-      <div className="auth">
-        {!sessionReady ? null : session.authenticated ? (
-          <>
-            <button type="button" onClick={() => void savePasskey()}>
-              Save a passkey
-            </button>
-            <button type="button" onClick={() => void logout()}>
-              Log out
-            </button>
-          </>
-        ) : session.setup ? (
+  const auth = (
+    <div className="gr-custom-auth">
+      {!sessionReady ? null : session.authenticated ? (
+        <>
+          <button
+            type="button"
+            className="gr-button-quiet"
+            onClick={() => void savePasskey()}
+          >
+            Save a passkey
+          </button>
+          <button
+            type="button"
+            className="gr-button-quiet"
+            onClick={() => void logout()}
+          >
+            Log out
+          </button>
+        </>
+      ) : session.setup ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void completeSetup();
+          }}
+        >
+          <label className="gr-field">
+            <span className="gr-label">Setup code</span>
+            <input
+              autoComplete="one-time-code"
+              value={setupCode}
+              onChange={(event) => setSetupCode(event.target.value)}
+            />
+          </label>
+          <label className="gr-field">
+            <span className="gr-label">New password, at least 10 characters</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <button type="submit" className="gr-button-quiet">
+            Set password
+          </button>
+        </form>
+      ) : session.password ? (
+        <>
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void completeSetup();
+              void loginWithPassword();
             }}
           >
-            <label>
-              Setup code
-              <input
-                autoComplete="one-time-code"
-                value={setupCode}
-                onChange={(event) => setSetupCode(event.target.value)}
-              />
-            </label>
-            <label>
-              New password, at least 10 characters
+            <label className="gr-field">
+              <span className="gr-label">Password</span>
               <input
                 type="password"
-                autoComplete="new-password"
-                minLength={10}
+                autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
             </label>
-            <button type="submit">Set password</button>
+            <button type="submit" className="gr-button-quiet">
+              Log in
+            </button>
           </form>
-        ) : session.password ? (
-          <>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void loginWithPassword();
-              }}
+          {session.passkey ? (
+            <button
+              type="button"
+              className="gr-button-quiet"
+              onClick={() => void loginWithPasskey()}
             >
-              <label>
-                Password
+              Log in with a passkey
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <span className="gr-meta">Login is not configured</span>
+      )}
+      <p className="gr-status" role="status">
+        {status}
+      </p>
+    </div>
+  );
+
+  return (
+    <SiteLayout rail={<SiteNav current="/books" />} railEnd={auth}>
+      <div className="gr-custom-books">
+        <h1 className="gr-title">Books</h1>
+        <ul>
+          {books.map((book) => (
+            <li key={book.id} className="gr-custom-book">
+              {editing?.id === book.id && editing.field === "title" ? (
                 <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  aria-label="Book title"
+                  className="gr-custom-edit-field gr-custom-book-title"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onBlur={() => void saveEdit(book)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.currentTarget.blur();
+                    }
+                    if (event.key === "Escape") {
+                      setEditing(null);
+                    }
+                  }}
+                  autoFocus
                 />
-              </label>
-              <button type="submit">Log in</button>
-            </form>
-            {session.passkey ? (
-              <button type="button" onClick={() => void loginWithPasskey()}>
-                Log in with a passkey
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <span>Login is not configured</span>
-        )}
+              ) : session.authenticated ? (
+                <button
+                  type="button"
+                  className="gr-custom-edit gr-custom-book-title"
+                  onClick={() => beginEdit(book, "title")}
+                >
+                  {pickText(book.title, "en")}
+                </button>
+              ) : (
+                <p className="gr-custom-book-title">{pickText(book.title, "en")}</p>
+              )}
+              {editing?.id === book.id && editing.field === "authors" ? (
+                <input
+                  aria-label="Book authors"
+                  className="gr-custom-edit-field gr-meta"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onBlur={() => void saveEdit(book)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.currentTarget.blur();
+                    }
+                    if (event.key === "Escape") {
+                      setEditing(null);
+                    }
+                  }}
+                  autoFocus
+                />
+              ) : session.authenticated ? (
+                <button
+                  type="button"
+                  className="gr-custom-edit gr-meta"
+                  onClick={() => beginEdit(book, "authors")}
+                >
+                  {pickText(book.authors, "en")}
+                </button>
+              ) : (
+                <p className="gr-meta">{pickText(book.authors, "en")}</p>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
-      {status ? <p className="status">{status}</p> : null}
-      <ul>
-        {books.map((book) => (
-          <li key={book.id}>
-            {editing?.id === book.id && editing.field === "title" ? (
-              <input
-                aria-label="Book title"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onBlur={() => void saveEdit(book)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.currentTarget.blur();
-                  }
-                  if (event.key === "Escape") {
-                    setEditing(null);
-                  }
-                }}
-                autoFocus
-              />
-            ) : session.authenticated ? (
-              <button
-                type="button"
-                className="edit"
-                onClick={() => beginEdit(book, "title")}
-              >
-                {pickText(book.title, "en")}
-              </button>
-            ) : (
-              <p>{pickText(book.title, "en")}</p>
-            )}
-            {editing?.id === book.id && editing.field === "authors" ? (
-              <input
-                aria-label="Book authors"
-                className="authors"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onBlur={() => void saveEdit(book)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.currentTarget.blur();
-                  }
-                  if (event.key === "Escape") {
-                    setEditing(null);
-                  }
-                }}
-                autoFocus
-              />
-            ) : session.authenticated ? (
-              <button
-                type="button"
-                className="edit authors"
-                onClick={() => beginEdit(book, "authors")}
-              >
-                {pickText(book.authors, "en")}
-              </button>
-            ) : (
-              <p className="authors">{pickText(book.authors, "en")}</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+    </SiteLayout>
   );
 }

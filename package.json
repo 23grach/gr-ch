@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "check:usage": "tsx scripts/check-usage-alerts.ts",
+    "check:budgets": "tsx scripts/check-budgets.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

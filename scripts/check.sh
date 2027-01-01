@@ -152,4 +152,6 @@ if [ -f package.json ]; then
     npm run lint
     npm test
     npm run build
+    npx tsx scripts/check-usage-alerts.ts
+    npx tsx scripts/check-budgets.ts
 fi

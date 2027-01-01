@@ -1,0 +1,215 @@
+{
+  "threshold": 0.5,
+  "limits": [
+    {
+      "id": "vercel-global-config-reads",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 50000,
+      "unit": "reads"
+    },
+    {
+      "id": "vercel-global-config-writes",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 250,
+      "unit": "writes"
+    },
+    {
+      "id": "vercel-fast-data-transfer",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 100,
+      "unit": "GB"
+    },
+    {
+      "id": "vercel-fast-origin-transfer",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 10,
+      "unit": "GB"
+    },
+    {
+      "id": "vercel-cdn-requests",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 1000000,
+      "unit": "requests"
+    },
+    {
+      "id": "vercel-function-invocations",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 1000000,
+      "unit": "invocations"
+    },
+    {
+      "id": "vercel-active-cpu",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 4,
+      "unit": "CPU-hrs"
+    },
+    {
+      "id": "vercel-provisioned-memory",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 360,
+      "unit": "GB-hrs"
+    },
+    {
+      "id": "vercel-image-transformations",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 5000,
+      "unit": "transformations"
+    },
+    {
+      "id": "vercel-image-cache-reads",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 300000,
+      "unit": "reads"
+    },
+    {
+      "id": "vercel-image-cache-writes",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 100000,
+      "unit": "writes"
+    },
+    {
+      "id": "vercel-speed-insights-events",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 10000,
+      "unit": "events"
+    },
+    {
+      "id": "vercel-web-analytics-events",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 50000,
+      "unit": "events"
+    },
+    {
+      "id": "vercel-workflow-events",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 50000,
+      "unit": "events"
+    },
+    {
+      "id": "vercel-workflow-data-written",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 1,
+      "unit": "GB"
+    },
+    {
+      "id": "vercel-connect-token-requests",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 500,
+      "unit": "requests"
+    },
+    {
+      "id": "vercel-connect-triggers",
+      "provider": "vercel",
+      "plan": "hobby",
+      "amount": 1000,
+      "unit": "triggers"
+    },
+    {
+      "id": "neon-projects",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 100,
+      "unit": "projects"
+    },
+    {
+      "id": "neon-branches",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 10,
+      "unit": "branches"
+    },
+    {
+      "id": "neon-compute",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 100,
+      "unit": "CU-hours"
+    },
+    {
+      "id": "neon-storage",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 1,
+      "unit": "GB"
+    },
+    {
+      "id": "neon-storage-account",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 20,
+      "unit": "GB"
+    },
+    {
+      "id": "neon-transfer",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 5,
+      "unit": "GB"
+    },
+    {
+      "id": "neon-history",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 1,
+      "unit": "GB"
+    },
+    {
+      "id": "neon-snapshots",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 1,
+      "unit": "snapshots"
+    },
+    {
+      "id": "neon-auth-mau",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 60000,
+      "unit": "MAU"
+    },
+    {
+      "id": "neon-object-storage",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 5,
+      "unit": "GB"
+    },
+    {
+      "id": "neon-function-active-capacity",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 10,
+      "unit": "Capacity-Hours"
+    },
+    {
+      "id": "neon-function-waiting-capacity",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 400,
+      "unit": "Capacity-Hours"
+    },
+    {
+      "id": "neon-function-invocations",
+      "provider": "neon",
+      "plan": "free",
+      "amount": 1000000,
+      "unit": "invocations"
+    }
+  ]
+}
