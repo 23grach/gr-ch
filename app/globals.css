@@ -65,6 +65,49 @@ li + li {
   margin-top: 0.25rem;
 }
 
+.auth {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.auth button,
+.edit {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.auth button,
+.auth a {
+  text-decoration: underline;
+}
+
+.edit {
+  display: block;
+}
+
+.status {
+  margin-bottom: 1rem;
+}
+
+input {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  padding: 0;
+}
+
 @media (prefers-color-scheme: dark) {
   html {
     color-scheme: dark;
