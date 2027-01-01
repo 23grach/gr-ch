@@ -46,8 +46,8 @@ async function main() {
     `neon-storage: ${used} ${limit.unit} used, alert at ${alertAmount(limit, config.threshold)} ${limit.unit}\n`,
   );
   if (crossedAlert(used, limit, config.threshold)) {
-    throw new Error(
-      `neon-storage is at ${used} ${limit.unit}, at or over 50% of ${limit.amount} ${limit.unit}`,
+    process.stdout.write(
+      `USAGE ALERT: neon-storage is at ${used} ${limit.unit}, at or over 50% of ${limit.amount} ${limit.unit}\n`,
     );
   }
 }

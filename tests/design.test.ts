@@ -82,4 +82,5 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.match(css, /position: sticky;/);
   assert.match(css, /\.gr-meta,\n\.gr-caption \{[\s\S]*color: var\(--text-muted\);/);
   assert.doesNotMatch(css, /\.gr-custom-edit \{[\s\S]*font: inherit;/);
+  assert.match(css, /field-sizing: content;/);
 });
