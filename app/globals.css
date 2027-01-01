@@ -170,6 +170,11 @@ textarea:focus-visible,
   text-underline-offset: var(--underline-offset);
 }
 
+.gr-button-quiet:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
 .gr-custom-site {
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
@@ -188,6 +193,7 @@ textarea:focus-visible,
   gap: var(--space-8);
   height: calc(100svh - var(--page-gutter) - var(--page-gutter));
   padding-block: var(--space-2);
+  overflow-y: auto;
 }
 
 .gr-custom-rail-top,
@@ -242,7 +248,7 @@ textarea:focus-visible,
   border-bottom: var(--hairline) solid var(--border-strong);
   background: transparent;
   color: inherit;
-  font-family: inherit;
+  font: inherit;
 }
 
 .gr-custom-book-tools,

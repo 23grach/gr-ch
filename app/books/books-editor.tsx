@@ -108,12 +108,17 @@ export function BooksEditor({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [newCategory, setNewCategory] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [setupCode, setSetupCode] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
   const editField = useRef<HTMLTextAreaElement>(null);
   const booksRef = useRef(books);
   const saveChain = useRef(Promise.resolve(true));
+  const addingRef = useRef(false);
+  const creatingCategoryRef = useRef(false);
 
   function replaceBooks(next: Book[]) {
     booksRef.current = next;
@@ -308,21 +313,31 @@ export function BooksEditor({
   }
 
   async function addBook() {
-    setStatus("");
-    const response = await fetch("/api/books", { method: "POST" });
-    if (!response.ok) {
-      setStatus("Could not add the book.");
+    if (addingRef.current) {
       return;
     }
-    const body = (await response.json()) as { book: Book };
-    replaceBooks(
-      [...booksRef.current, body.book].sort((left, right) =>
-        left.slug.localeCompare(right.slug),
-      ),
-    );
-    setEditing({ id: body.book.id, field: "title" });
-    setDraft(pickText(body.book.title, "en"));
-    router.refresh();
+    addingRef.current = true;
+    setAdding(true);
+    setStatus("");
+    try {
+      const response = await fetch("/api/books", { method: "POST" });
+      if (!response.ok) {
+        setStatus("Could not add the book.");
+        return;
+      }
+      const body = (await response.json()) as { book: Book };
+      replaceBooks(
+        [...booksRef.current, body.book].sort((left, right) =>
+          left.slug.localeCompare(right.slug),
+        ),
+      );
+      setEditing({ id: body.book.id, field: "title" });
+      setDraft(pickText(body.book.title, "en"));
+      router.refresh();
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
   }
 
   function beginEdit(book: Book, field: TextField) {
@@ -396,29 +411,39 @@ export function BooksEditor({
   }
 
   async function createCategory() {
+    if (creatingCategoryRef.current) {
+      return;
+    }
+    creatingCategoryRef.current = true;
     const name = newCategory.trim();
     if (!name) {
       setStatus("Category name cannot be empty.");
       return;
     }
-    const response = await fetch("/api/tags", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "book", name: localized(name) }),
-    });
-    if (!response.ok) {
-      setStatus("Could not create the category.");
-      return;
+    setCreatingCategory(true);
+    try {
+      const response = await fetch("/api/tags", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "book", name: localized(name) }),
+      });
+      if (!response.ok) {
+        setStatus("Could not create the category.");
+        return;
+      }
+      const body = (await response.json()) as { tag: Tag };
+      setTags((current) =>
+        [...current, body.tag].sort((left, right) =>
+          left.slug.localeCompare(right.slug),
+        ),
+      );
+      setNewCategory("");
+      setStatus("");
+      router.refresh();
+    } finally {
+      creatingCategoryRef.current = false;
+      setCreatingCategory(false);
     }
-    const body = (await response.json()) as { tag: Tag };
-    setTags((current) =>
-      [...current, body.tag].sort((left, right) =>
-        left.slug.localeCompare(right.slug),
-      ),
-    );
-    setNewCategory("");
-    setStatus("");
-    router.refresh();
   }
 
   async function saveRename(tag: Tag) {
@@ -451,6 +476,10 @@ export function BooksEditor({
   }
 
   async function removeCategory(tag: Tag) {
+    if (confirmingDelete !== tag.id) {
+      setConfirmingDelete(tag.id);
+      return;
+    }
     const response = await fetch("/api/tags", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
@@ -460,6 +489,7 @@ export function BooksEditor({
       setStatus("Could not delete the category.");
       return;
     }
+    setConfirmingDelete(null);
     setTags((current) => current.filter((item) => item.id !== tag.id));
     replaceBooks(
       booksRef.current.map((book) => ({
@@ -566,15 +596,19 @@ export function BooksEditor({
     </div>
   );
 
-  const ownerTools = session.authenticated ? (
+  const addBookButton = session.authenticated ? (
+    <button
+      type="button"
+      className="gr-button-quiet"
+      disabled={adding}
+      onClick={() => void addBook()}
+    >
+      Add a book
+    </button>
+  ) : null;
+
+  const categoryTools = session.authenticated ? (
     <div className="gr-custom-book-tools">
-      <button
-        type="button"
-        className="gr-button-quiet"
-        onClick={() => void addBook()}
-      >
-        Add a book
-      </button>
       <form
         className="gr-custom-category-form"
         onSubmit={(event) => {
@@ -589,7 +623,11 @@ export function BooksEditor({
             onChange={(event) => setNewCategory(event.target.value)}
           />
         </label>
-        <button type="submit" className="gr-button-quiet">
+        <button
+          type="submit"
+          className="gr-button-quiet"
+          disabled={creatingCategory}
+        >
           Create category
         </button>
       </form>
@@ -625,6 +663,7 @@ export function BooksEditor({
                   onClick={() => {
                     setRenaming(tag.id);
                     setRenameDraft(pickText(tag.name, "en"));
+                    setConfirmingDelete(null);
                   }}
                 >
                   {pickText(tag.name, "en")}
@@ -635,7 +674,7 @@ export function BooksEditor({
                 className="gr-button-quiet"
                 onClick={() => void removeCategory(tag)}
               >
-                Delete
+                {confirmingDelete === tag.id ? "Confirm delete" : "Delete"}
               </button>
             </li>
           ))}
@@ -646,16 +685,12 @@ export function BooksEditor({
 
   return (
     <SiteLayout
-      rail={
-        <>
-          <SiteNav current="/books" />
-          {ownerTools}
-        </>
-      }
+      rail={<SiteNav current="/books" />}
       railEnd={auth}
     >
       <div className="gr-custom-books">
         <h1 className="gr-title">Books</h1>
+        {addBookButton}
         <ul>
           {books.map((book) => (
             <li key={book.id} className="gr-custom-book">
@@ -960,6 +995,7 @@ export function BooksEditor({
             </li>
           ))}
         </ul>
+        {categoryTools}
       </div>
     </SiteLayout>
   );
