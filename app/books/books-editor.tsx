@@ -414,12 +414,12 @@ export function BooksEditor({
     if (creatingCategoryRef.current) {
       return;
     }
-    creatingCategoryRef.current = true;
     const name = newCategory.trim();
     if (!name) {
       setStatus("Category name cannot be empty.");
       return;
     }
+    creatingCategoryRef.current = true;
     setCreatingCategory(true);
     try {
       const response = await fetch("/api/tags", {
