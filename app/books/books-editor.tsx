@@ -47,6 +47,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   const router = useRouter();
   const [books, setBooks] = useState(initialBooks);
   const [session, setSession] = useState<SessionState>(loggedOut);
+  const [sessionReady, setSessionReady] = useState(false);
   const [editing, setEditing] = useState<{
     id: string;
     field: FieldName;
@@ -59,6 +60,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   useEffect(() => {
     void readSession().then(async (next) => {
       setSession(next);
+      setSessionReady(true);
       if (next.authenticated) {
         setBooks(await readBooks());
       }
@@ -68,6 +70,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   async function refreshSession() {
     const next = await readSession();
     setSession(next);
+    setSessionReady(true);
     if (next.authenticated) {
       setBooks(await readBooks());
     }
@@ -237,7 +240,7 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
   return (
     <>
       <div className="auth">
-        {session.authenticated ? (
+        {!sessionReady ? null : session.authenticated ? (
           <>
             <button type="button" onClick={() => void savePasskey()}>
               Save a passkey
@@ -253,19 +256,24 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
               void completeSetup();
             }}
           >
-            <input
-              aria-label="Setup code"
-              autoComplete="one-time-code"
-              value={setupCode}
-              onChange={(event) => setSetupCode(event.target.value)}
-            />
-            <input
-              aria-label="New password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
+            <label>
+              Setup code
+              <input
+                autoComplete="one-time-code"
+                value={setupCode}
+                onChange={(event) => setSetupCode(event.target.value)}
+              />
+            </label>
+            <label>
+              New password, at least 10 characters
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={10}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
             <button type="submit">Set password</button>
           </form>
         ) : session.password ? (
@@ -276,13 +284,15 @@ export function BooksEditor({ books: initialBooks }: { books: Book[] }) {
                 void loginWithPassword();
               }}
             >
-              <input
-                aria-label="Password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              <label>
+                Password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
               <button type="submit">Log in</button>
             </form>
             {session.passkey ? (

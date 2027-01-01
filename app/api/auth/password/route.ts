@@ -14,9 +14,9 @@ import {
   clearLoginAttempts,
   clientIp,
   loginBucket,
-  recordLoginAttempt,
+  readJson,
+  reserveLoginAttempt,
   tooManyAttempts,
-  tooManyLoginAttempts,
 } from "@/lib/rate-limit";
 import { readOwnerPasswordHash } from "@/lib/setup";
 
@@ -25,10 +25,10 @@ export async function POST(request: Request) {
     return unauthorized();
   }
   const bucket = loginBucket("password", clientIp(request));
-  if (await tooManyLoginAttempts(bucket)) {
+  if (!(await reserveLoginAttempt(bucket))) {
     return tooManyAttempts();
   }
-  const body: unknown = await request.json();
+  const body = await readJson(request);
   const password =
     typeof body === "object" &&
     body !== null &&
@@ -37,7 +37,6 @@ export async function POST(request: Request) {
       : "";
   const stored = await readOwnerPasswordHash();
   if (!stored || !(await verifyPassword(password, stored))) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   await clearLoginAttempts(bucket);

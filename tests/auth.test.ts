@@ -12,7 +12,7 @@ import {
   passwordIsLongEnough,
   verifyPassword,
 } from "../lib/password";
-import { LOGIN_ATTEMPT_LIMIT } from "../lib/rate-limit";
+import { LOGIN_ATTEMPT_LIMIT, readJson } from "../lib/rate-limit";
 import { setupCodeMatches } from "../lib/setup";
 
 test("a missing session token is not the owner", async () => {
@@ -154,4 +154,28 @@ test("argon2id accepts the owner password and rejects another", async () => {
 
 test("login allows five attempts in the window", () => {
   assert.equal(LOGIN_ATTEMPT_LIMIT, 5);
+});
+
+test("malformed JSON is treated as an empty body", async () => {
+  const body = await readJson(
+    new Request("http://localhost/api/auth/password", {
+      method: "POST",
+      body: "{",
+    }),
+  );
+  assert.equal(body, null);
+});
+
+test("password login denies malformed JSON", async () => {
+  const response = await loginWithPassword(
+    new Request("http://localhost/api/auth/password", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "http://localhost",
+      },
+      body: "{",
+    }),
+  );
+  assert.equal(response.status, 401);
 });

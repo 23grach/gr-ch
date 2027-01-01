@@ -52,7 +52,7 @@ export async function createLoginOptions(request: Request) {
       id: passkey.id,
       transports: asTransports(passkey.transports),
     })),
-    userVerification: "preferred",
+    userVerification: "required",
   });
   const challengeId = await saveChallenge("login", options.challenge);
   return { options, challengeId, site };
@@ -74,7 +74,7 @@ export async function createRegisterOptions(request: Request) {
     })),
     authenticatorSelection: {
       residentKey: "preferred",
-      userVerification: "preferred",
+      userVerification: "required",
     },
   });
   const challengeId = await saveChallenge("register", options.challenge);
@@ -92,18 +92,23 @@ export async function verifyLogin(
   if (!passkey) {
     return false;
   }
-  const verification = await verifyAuthenticationResponse({
-    response,
-    expectedChallenge,
-    expectedOrigin: site.origin,
-    expectedRPID: site.rpID,
-    credential: {
-      id: passkey.id,
-      publicKey: isoBase64URL.toBuffer(passkey.public_key),
-      counter: passkey.counter,
-      transports: asTransports(passkey.transports),
-    },
-  });
+  let verification;
+  try {
+    verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin: site.origin,
+      expectedRPID: site.rpID,
+      credential: {
+        id: passkey.id,
+        publicKey: isoBase64URL.toBuffer(passkey.public_key),
+        counter: passkey.counter,
+        transports: asTransports(passkey.transports),
+      },
+    });
+  } catch {
+    return false;
+  }
   if (!verification.verified) {
     return false;
   }
@@ -122,12 +127,17 @@ export async function verifyRegister(
   expectedChallenge: string,
 ): Promise<boolean> {
   const site = requestSite(request);
-  const verification = await verifyRegistrationResponse({
-    response,
-    expectedChallenge,
-    expectedOrigin: site.origin,
-    expectedRPID: site.rpID,
-  });
+  let verification;
+  try {
+    verification = await verifyRegistrationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin: site.origin,
+      expectedRPID: site.rpID,
+    });
+  } catch {
+    return false;
+  }
   if (!verification.verified || !verification.registrationInfo) {
     return false;
   }

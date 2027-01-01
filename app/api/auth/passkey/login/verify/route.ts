@@ -18,9 +18,9 @@ import {
   clearLoginAttempts,
   clientIp,
   loginBucket,
-  recordLoginAttempt,
+  readJson,
+  reserveLoginAttempt,
   tooManyAttempts,
-  tooManyLoginAttempts,
 } from "@/lib/rate-limit";
 
 function isAuthenticationResponse(
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return unauthorized();
   }
   const bucket = loginBucket("passkey", clientIp(request));
-  if (await tooManyLoginAttempts(bucket)) {
+  if (!(await reserveLoginAttempt(bucket))) {
     return tooManyAttempts();
   }
   const challenge = await takeChallenge(
@@ -46,18 +46,15 @@ export async function POST(request: Request) {
     "login",
   );
   if (!challenge) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
-  const body: unknown = await request.json();
+  const body = await readJson(request);
   if (!isAuthenticationResponse(body)) {
-    await recordLoginAttempt(bucket);
     return unauthorized();
   }
   const verified = await verifyLogin(request, body, challenge);
   const site = requestSite(request);
   if (!verified) {
-    await recordLoginAttempt(bucket);
     const denied = unauthorized();
     denied.headers.append(
       "set-cookie",
