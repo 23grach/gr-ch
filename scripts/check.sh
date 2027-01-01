@@ -45,7 +45,7 @@ done
 
 is_directive() {
     text=$1
-    printf '%s\n' "$text" | grep -qiE "^[[:space:]]*(${slash}${slash}|${slash}${star}|${hash}|${lt}${bang}${dash}${dash})[[:space:]]*(eslint|biome-ignore|@ts-|prettier-ignore|oxlint|deno-lint|shellcheck|nolint|noqa|ruff|type:|exported|extern)" && return 0
+    printf '%s\n' "$text" | grep -qiE "^[[:space:]]*(${slash}${slash}|${slash}\\${star}|${hash}|${lt}${bang}${dash}${dash})[[:space:]]*(eslint|biome-ignore|@ts-|prettier-ignore|oxlint|deno-lint|shellcheck|nolint|noqa|ruff|type:|exported|extern)" && return 0
     printf '%s\n' "$text" | grep -qiE 'SPDX-License-Identifier|Copyright|Licensed under|All rights reserved' && return 0
     return 1
 }
@@ -85,7 +85,7 @@ scan_file() {
             fi
         fi
 
-        if printf '%s' "$line" | grep -q "${slash}${star}"; then
+        if printf '%s' "$line" | grep -qF "${slash}${star}" || printf '%s' "$line" | grep -qF "${star}${slash}"; then
             if is_directive "$trimmed" && [ "$seen_code" -eq 0 ]; then
                 continue
             fi
@@ -96,7 +96,7 @@ scan_file() {
             fail "Remove the comment in ${file}:${lineno}. Keep only linter directives and license headers."
         fi
 
-        if printf '%s' "$line" | grep -q "${lt}${bang}${dash}${dash}"; then
+        if printf '%s' "$line" | grep -qF "${lt}${bang}${dash}${dash}"; then
             if is_directive "$trimmed" && [ "$seen_code" -eq 0 ]; then
                 continue
             fi
@@ -122,3 +122,12 @@ for file in $files; do
             ;;
     esac
 done
+
+if [ -f package.json ]; then
+    if [ ! -d node_modules ]; then
+        fail 'Run npm ci before the check.'
+    fi
+    npm run lint
+    npm test
+    npm run build
+fi
