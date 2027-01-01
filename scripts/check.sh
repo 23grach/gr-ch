@@ -22,6 +22,8 @@ root=$(git rev-list --max-parents=0 HEAD)
 commits=$(git rev-list HEAD)
 for commit in $commits; do
     [ "$commit" = "$root" ] && continue
+    parent_count=$(git rev-list --parents -n 1 "$commit" | awk '{ print NF - 1 }')
+    [ "$parent_count" -gt 1 ] && continue
 
     name=$(git log -1 --format=%an "$commit")
     email=$(git log -1 --format=%ae "$commit")
