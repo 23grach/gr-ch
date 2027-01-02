@@ -77,10 +77,35 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.match(css, /text-decoration: underline;/);
   assert.match(css, /color: var\(--text\);/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}/);
-  assert.doesNotMatch(css, /@import/);
+  assert.match(css, /@import "tailwindcss\/theme.css"/);
+  assert.match(css, /@import "tailwindcss\/utilities.css"/);
+  assert.doesNotMatch(css, /@import "tailwindcss";/);
+  assert.match(css, /--foreground: var\(--text\);/);
+  assert.match(css, /--primary: var\(--text\);/);
+  assert.match(css, /font-family: inherit;/);
+  assert.match(css, /button\[data-slot="button"\]/);
+  assert.match(
+    css,
+    /\[data-slot="toggle-group-item"\]\[aria-pressed="true"\]/,
+  );
+  assert.match(css, /prefers-color-scheme: dark/);
+  assert.doesNotMatch(css, /oklch\(/);
+  assert.doesNotMatch(css, /\.dark \{/);
   assert.match(css, /align-self: start;/);
   assert.match(css, /position: sticky;/);
   assert.match(css, /\.gr-meta,\n\.gr-caption \{[\s\S]*color: var\(--text-muted\);/);
-  assert.doesNotMatch(css, /\.gr-custom-edit \{[\s\S]*font: inherit;/);
-  assert.match(css, /field-sizing: content;/);
+  assert.match(css, /\.gr-custom-book-dialog \{[\s\S]*background: var\(--background\);/);
+  assert.match(
+    readFileSync("app/tokens.css", "utf8"),
+    /--backdrop: rgb\(23 23 23 \/ 0\.4\);/,
+  );
+  assert.match(
+    readFileSync("app/tokens.css", "utf8"),
+    /--backdrop: rgb\(0 0 0 \/ 0\.72\);/,
+  );
+  assert.match(css, /select:focus-visible/);
+  assert.match(
+    readFileSync("components.json", "utf8"),
+    /"ui": "@\/components\/ui"/,
+  );
 });

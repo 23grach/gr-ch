@@ -191,9 +191,7 @@ async function measurePaint(url: string): Promise<{
         });
         observer.observe({ type: "layout-shift", buffered: true });
         const ready = () =>
-          document.querySelector(
-            ".gr-custom-auth .gr-meta, .gr-custom-auth form, .gr-custom-auth button",
-          );
+          document.querySelector(".gr-title");
         const finish = (firstPaint) => {
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {

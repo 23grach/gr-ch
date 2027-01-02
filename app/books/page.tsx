@@ -1,5 +1,6 @@
 import { listBooks } from "@/lib/api";
-import { BooksEditor } from "./books-editor";
+import { listTags } from "@/lib/tags";
+import { BooksShell } from "./books-shell";
 
 export const dynamic = "force-static";
 
@@ -10,5 +11,6 @@ export const metadata = {
 
 export default async function BooksPage() {
   const books = await listBooks();
-  return <BooksEditor books={books} />;
+  const tags = await listTags("book");
+  return <BooksShell books={books} tags={tags} />;
 }
