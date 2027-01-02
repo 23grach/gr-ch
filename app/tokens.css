@@ -6,6 +6,7 @@
   --border-strong: #c9c9c9;
   --text-muted: #4d4d4d;
   --text: #171717;
+  --backdrop: rgb(23 23 23 / 0.4);
   --coral: #d9604e;
   --peach: #c47a2e;
   --sage: #5e9159;
@@ -76,6 +77,7 @@
     --border-strong: #454545;
     --text-muted: #a1a1a1;
     --text: #ededed;
+    --backdrop: rgb(0 0 0 / 0.72);
     --coral: #f08c7a;
     --peach: #f2b36e;
     --sage: #93c08c;

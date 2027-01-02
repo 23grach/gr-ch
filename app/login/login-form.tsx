@@ -43,6 +43,8 @@ function LoginFormInner() {
   const [setupCode, setSetupCode] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
 
   useEffect(() => {
     void readSession().then((next) => {
@@ -83,34 +85,44 @@ function LoginFormInner() {
 
   async function loginWithPassword() {
     setStatus("");
-    const response = await fetch("/api/auth/password", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    if (response.status === 429) {
-      setStatus("Too many attempts. Try again later.");
+    if (!password) {
+      setPasswordError("Enter the password.");
       return;
     }
-    if (!response.ok) {
-      setStatus("Password login failed.");
-      return;
+    setPasswordError("");
+    setLoggingIn(true);
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (response.status === 429) {
+        setPasswordError("Too many attempts. Try again later.");
+        return;
+      }
+      if (!response.ok) {
+        setPasswordError("Wrong password.");
+        return;
+      }
+      setPassword("");
+      await refreshSession();
+    } finally {
+      setLoggingIn(false);
     }
-    setPassword("");
-    await refreshSession();
   }
 
   async function loginWithPasskey() {
     setStatus("");
     if (!session.passkey) {
-      setStatus("Log in with the password, then save a passkey.");
+      setPasswordError("Passkey login is unavailable. Use the password.");
       return;
     }
     const optionsResponse = await fetch("/api/auth/passkey/login/options", {
       method: "POST",
     });
     if (!optionsResponse.ok) {
-      setStatus("Passkey login is unavailable. Use the password.");
+      setPasswordError("Passkey login is unavailable. Use the password.");
       return;
     }
     const optionsJSON =
@@ -123,16 +135,16 @@ function LoginFormInner() {
         body: JSON.stringify(assertion),
       });
       if (verifyResponse.status === 429) {
-        setStatus("Too many attempts. Try again later.");
+        setPasswordError("Too many attempts. Try again later.");
         return;
       }
       if (!verifyResponse.ok) {
-        setStatus("Passkey login failed.");
+        setPasswordError("Passkey login is unavailable. Use the password.");
         return;
       }
       await refreshSession();
     } catch {
-      setStatus("Passkey login was cancelled.");
+      setPasswordError("Passkey login was cancelled.");
     }
   }
 
@@ -227,24 +239,40 @@ function LoginFormInner() {
                 void loginWithPassword();
               }}
             >
-              <label className="gr-field">
+              <label className="gr-field" htmlFor="login-password">
                 <span className="gr-label">Password</span>
                 <input
+                  id="login-password"
                   className="gr-custom-input"
                   type="password"
                   autoComplete="current-password"
                   value={password}
+                  disabled={loggingIn}
+                  aria-invalid={passwordError ? true : undefined}
+                  aria-describedby={
+                    passwordError ? "login-password-error" : undefined
+                  }
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </label>
-              <button type="submit" className="gr-button-primary">
-                Log in
+              <button
+                type="submit"
+                className="gr-button-primary"
+                disabled={loggingIn}
+              >
+                {loggingIn ? "Logging in" : "Log in"}
               </button>
+              {passwordError ? (
+                <p className="gr-error" id="login-password-error" role="alert">
+                  <span className="gr-custom-error-mark">!</span>
+                  {passwordError}
+                </p>
+              ) : null}
             </form>
             {session.passkey ? (
               <button
                 type="button"
-                className="gr-button-secondary"
+                className="gr-button-secondary gr-custom-login-passkey"
                 onClick={() => void loginWithPasskey()}
               >
                 Log in with a passkey
@@ -252,7 +280,7 @@ function LoginFormInner() {
             ) : null}
           </>
         ) : (
-          <p className="gr-meta">Login is not configured</p>
+          <p className="gr-meta">Login is not configured.</p>
         )}
         <p className="gr-status" role="status">
           {status}

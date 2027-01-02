@@ -82,7 +82,15 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.match(css, /position: sticky;/);
   assert.match(css, /\.gr-meta,\n\.gr-caption \{[\s\S]*color: var\(--text-muted\);/);
   assert.match(css, /\.gr-custom-input \{[\s\S]*border: var\(--hairline\) solid var\(--border-strong\);/);
-  assert.match(css, /\.gr-custom-editor \{[\s\S]*background: var\(--background-subtle\);/);
+  assert.match(css, /\.gr-custom-book-dialog \{[\s\S]*background: var\(--background\);/);
+  assert.match(
+    readFileSync("app/tokens.css", "utf8"),
+    /--backdrop: rgb\(23 23 23 \/ 0\.4\);/,
+  );
+  assert.match(
+    readFileSync("app/tokens.css", "utf8"),
+    /--backdrop: rgb\(0 0 0 \/ 0\.72\);/,
+  );
   assert.match(css, /select:focus-visible/);
   assert.doesNotMatch(css, /\.gr-custom-input \{[\s\S]*#[0-9a-fA-F]{3,8}/);
 });
