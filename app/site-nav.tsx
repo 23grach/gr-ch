@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OWNER_DISPLAY_NAME } from "@/lib/owner";
 
-export function SiteNav({ current }: { current: "/" | "/books" }) {
+export function SiteNav({ current }: { current?: "/" | "/books" }) {
   return (
     <>
       <p className="gr-identity">{OWNER_DISPLAY_NAME}</p>
