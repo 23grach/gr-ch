@@ -1,3 +1,24 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@layer base {
+  [data-slot] {
+    border-width: 0;
+    border-style: solid;
+  }
+
+  fieldset[data-slot="field-set"] {
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -18,7 +39,6 @@ body {
   min-height: 100%;
   margin: 0;
   color: var(--text);
-  background: var(--background);
   font-family: var(--font-sans);
   font-size: var(--type-body);
   font-weight: var(--weight-regular);
@@ -360,7 +380,9 @@ textarea:focus-visible,
   align-items: flex-start;
 }
 
-.gr-custom-login .gr-field {
+.gr-custom-login .gr-field,
+.gr-custom-login [data-slot="field"],
+.gr-custom-login [data-slot="field-group"] {
   width: 100%;
 }
 
@@ -731,7 +753,9 @@ select.gr-custom-input {
 }
 
 .gr-custom-inline-create .gr-field,
-.gr-custom-category-form .gr-field {
+.gr-custom-category-form .gr-field,
+.gr-custom-inline-create [data-slot="field"],
+.gr-custom-category-form [data-slot="field"] {
   width: 280px;
   max-width: 100%;
 }
@@ -821,7 +845,8 @@ select.gr-custom-input {
   }
 
   .gr-custom-dialog-actions .gr-button-secondary,
-  .gr-custom-dialog-actions .gr-button-primary {
+  .gr-custom-dialog-actions .gr-button-primary,
+  .gr-custom-dialog-actions [data-slot="button"] {
     flex: 1;
   }
 
@@ -857,7 +882,9 @@ select.gr-custom-input {
   }
 
   .gr-custom-inline-create .gr-field,
-  .gr-custom-category-form .gr-field {
+  .gr-custom-category-form .gr-field,
+  .gr-custom-inline-create [data-slot="field"],
+  .gr-custom-category-form [data-slot="field"] {
     width: 100%;
   }
 }
@@ -881,4 +908,55 @@ select.gr-custom-input {
   .gr-custom-book-dialog-closing[open]::backdrop {
     animation-name: gr-custom-backdrop-out;
   }
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-surface);
+  --radius-2xl: var(--radius-surface);
+  --radius-3xl: var(--radius-surface);
+  --radius-4xl: var(--radius-surface);
+}
+
+:root {
+  --foreground: var(--text);
+  --card: var(--background);
+  --card-foreground: var(--text);
+  --popover: var(--background);
+  --popover-foreground: var(--text);
+  --primary: var(--text);
+  --primary-foreground: var(--background);
+  --secondary: var(--fill);
+  --secondary-foreground: var(--text);
+  --muted: var(--fill);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--fill);
+  --accent-foreground: var(--text);
+  --destructive: var(--text);
+  --input: var(--border-strong);
+  --ring: var(--text);
+  --radius: var(--radius-control);
 }

@@ -7,6 +7,14 @@ import type {
 } from "@simplewebauthn/browser";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { safeLoginNext } from "@/lib/login-redirect";
 import { OwnerRail } from "../owner-rail";
 import { SiteLayout } from "../site-layout";
@@ -185,20 +193,21 @@ function LoginFormInner() {
         {!sessionReady ? null : session.authenticated ? (
           <>
             <p>You are logged in.</p>
-            <button
+            <Button
               type="button"
-              className="gr-button-secondary"
+              variant="outline"
+              className="min-h-11"
               onClick={() => void savePasskey()}
             >
               Save a passkey
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="gr-button-primary"
+              className="min-h-11"
               onClick={() => router.replace(nextPath)}
             >
               Continue
-            </button>
+            </Button>
           </>
         ) : session.setup ? (
           <form
@@ -207,29 +216,35 @@ function LoginFormInner() {
               void completeSetup();
             }}
           >
-            <label className="gr-field">
-              <span className="gr-label">Setup code</span>
-              <input
-                className="gr-custom-input"
-                autoComplete="one-time-code"
-                value={setupCode}
-                onChange={(event) => setSetupCode(event.target.value)}
-              />
-            </label>
-            <label className="gr-field">
-              <span className="gr-label">New password, at least 10 characters</span>
-              <input
-                className="gr-custom-input"
-                type="password"
-                autoComplete="new-password"
-                minLength={10}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <button type="submit" className="gr-button-primary">
-              Set password
-            </button>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="login-setup-code">Setup code</FieldLabel>
+                <Input
+                  id="login-setup-code"
+                  className="min-h-11 text-base md:text-base"
+                  autoComplete="one-time-code"
+                  value={setupCode}
+                  onChange={(event) => setSetupCode(event.target.value)}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="login-setup-password">
+                  New password, at least 10 characters
+                </FieldLabel>
+                <Input
+                  id="login-setup-password"
+                  className="min-h-11 text-base md:text-base"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </Field>
+              <Button type="submit" className="min-h-11 w-fit">
+                Set password
+              </Button>
+            </FieldGroup>
           </form>
         ) : session.password ? (
           <>
@@ -239,44 +254,47 @@ function LoginFormInner() {
                 void loginWithPassword();
               }}
             >
-              <label className="gr-field" htmlFor="login-password">
-                <span className="gr-label">Password</span>
-                <input
-                  id="login-password"
-                  className="gr-custom-input"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
+              <FieldGroup>
+                <Field data-invalid={passwordError ? true : undefined}>
+                  <FieldLabel htmlFor="login-password">Password</FieldLabel>
+                  <Input
+                    id="login-password"
+                    className="min-h-11 text-base md:text-base"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    disabled={loggingIn}
+                    aria-invalid={passwordError ? true : undefined}
+                    aria-describedby={
+                      passwordError ? "login-password-error" : undefined
+                    }
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  className="gr-custom-login-submit min-h-11 w-fit"
                   disabled={loggingIn}
-                  aria-invalid={passwordError ? true : undefined}
-                  aria-describedby={
-                    passwordError ? "login-password-error" : undefined
-                  }
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </label>
-              <button
-                type="submit"
-                className="gr-button-primary gr-custom-login-submit"
-                disabled={loggingIn}
-              >
-                {loggingIn ? "Logging in" : "Log in"}
-              </button>
-              {passwordError ? (
-                <p className="gr-error" id="login-password-error" role="alert">
-                  <span className="gr-custom-error-mark">!</span>
-                  {passwordError}
-                </p>
-              ) : null}
+                >
+                  {loggingIn ? "Logging in" : "Log in"}
+                </Button>
+                {passwordError ? (
+                  <FieldError id="login-password-error" className="gr-error">
+                    <span className="gr-custom-error-mark">!</span>
+                    {passwordError}
+                  </FieldError>
+                ) : null}
+              </FieldGroup>
             </form>
             {session.passkey ? (
-              <button
+              <Button
                 type="button"
-                className="gr-button-secondary gr-custom-login-passkey"
+                variant="outline"
+                className="gr-custom-login-passkey min-h-11 w-fit"
                 onClick={() => void loginWithPasskey()}
               >
                 Log in with a passkey
-              </button>
+              </Button>
             ) : null}
           </>
         ) : (

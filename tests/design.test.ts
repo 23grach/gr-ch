@@ -77,11 +77,17 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.match(css, /text-decoration: underline;/);
   assert.match(css, /color: var\(--text\);/);
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}/);
-  assert.doesNotMatch(css, /@import/);
+  assert.match(css, /@import "tailwindcss\/theme.css"/);
+  assert.match(css, /@import "tailwindcss\/utilities.css"/);
+  assert.doesNotMatch(css, /@import "tailwindcss";/);
+  assert.match(css, /--foreground: var\(--text\);/);
+  assert.match(css, /--primary: var\(--text\);/);
+  assert.match(css, /prefers-color-scheme: dark/);
+  assert.doesNotMatch(css, /oklch\(/);
+  assert.doesNotMatch(css, /\.dark \{/);
   assert.match(css, /align-self: start;/);
   assert.match(css, /position: sticky;/);
   assert.match(css, /\.gr-meta,\n\.gr-caption \{[\s\S]*color: var\(--text-muted\);/);
-  assert.match(css, /\.gr-custom-input \{[\s\S]*border: var\(--hairline\) solid var\(--border-strong\);/);
   assert.match(css, /\.gr-custom-book-dialog \{[\s\S]*background: var\(--background\);/);
   assert.match(
     readFileSync("app/tokens.css", "utf8"),
@@ -92,5 +98,8 @@ test("page CSS uses tokens and keeps links underlined", () => {
     /--backdrop: rgb\(0 0 0 \/ 0\.72\);/,
   );
   assert.match(css, /select:focus-visible/);
-  assert.doesNotMatch(css, /\.gr-custom-input \{[\s\S]*#[0-9a-fA-F]{3,8}/);
+  assert.match(
+    readFileSync("components.json", "utf8"),
+    /"ui": "@\/components\/ui"/,
+  );
 });

@@ -58,13 +58,15 @@ test("status options start with want to read", () => {
 
 test("owner editor opens in a modal and keeps the list", () => {
   const source = readFileSync("app/books/books-editor.tsx", "utf8");
+  const shell = readFileSync("app/books/books-shell.tsx", "utf8");
   const css = readFileSync("app/globals.css", "utf8");
   assert.match(source, /gr-custom-books-owner/);
-  assert.match(source, /<dialog/);
-  assert.match(source, /showModal/);
+  assert.match(source, /from "@\/components\/ui\/dialog"/);
+  assert.match(source, /from "@\/components\/ui\/sheet"/);
+  assert.match(source, /ToggleGroup/);
   assert.match(source, /Edit book/);
   assert.match(source, /Add a book/);
-  assert.match(source, /createPortal/);
+  assert.match(shell, /import\("\.\/books-editor"\)/);
   assert.match(css, /--backdrop/);
   assert.match(source, /Clear rating/);
   assert.match(source, /Discard unsaved changes\?/);
@@ -73,7 +75,7 @@ test("owner editor opens in a modal and keeps the list", () => {
   assert.match(source, /Could not save\. Your changes are still here\. Try again\./);
   assert.match(css, /\.gr-error \{[\s\S]*color: var\(--text\);/);
   assert.doesNotMatch(css, /\.gr-error \{[\s\S]*color: var\(--coral\);/);
-  assert.match(css, /\.gr-custom-book-dialog\[open\]/);
+  assert.match(css, /\.gr-custom-book-dialog \{/);
 });
 
 test("login form uses the spec error copy", () => {
@@ -82,4 +84,6 @@ test("login form uses the spec error copy", () => {
   assert.match(source, /Enter the password\./);
   assert.match(source, /Logging in/);
   assert.match(source, /Login is not configured\./);
+  assert.match(source, /from "@\/components\/ui\/input"/);
+  assert.match(source, /from "@\/components\/ui\/button"/);
 });

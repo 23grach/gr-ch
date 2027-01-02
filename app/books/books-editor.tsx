@@ -1,16 +1,53 @@
 "use client";
 
+import { XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createPortal } from "react-dom";
 import {
   useEffect,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
-  type PointerEvent,
   type RefObject,
 } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Book } from "@/lib/api";
 import {
   bookFormErrors,
@@ -57,6 +94,21 @@ type FieldName = keyof BookFormErrors;
 const loggedOut: SessionState = {
   authenticated: false,
 };
+
+const statusItems = EDITOR_STATUS_ORDER.map((value) => ({
+  label: BOOK_STATUS_LABELS[value],
+  value,
+}));
+
+const monthItems = [
+  { label: "No month", value: "none" },
+  ...MONTH_LABELS.map((label, index) => ({
+    label,
+    value: String(index + 1),
+  })),
+];
+
+const controlClass = "min-h-11 text-base md:text-base";
 
 function emptyDraft(): BookDraft {
   return {
@@ -161,15 +213,15 @@ async function readTags(): Promise<Tag[]> {
   return body.tags;
 }
 
-function FieldError({ id, message }: { id: string; message?: string }) {
+function ErrorText({ id, message }: { id: string; message?: string }) {
   if (!message) {
     return null;
   }
   return (
-    <p className="gr-error" id={id}>
+    <FieldError id={id} className="gr-error" role="status">
       <span className="gr-custom-error-mark">!</span>
       {message}
-    </p>
+    </FieldError>
   );
 }
 
@@ -183,7 +235,7 @@ export function BooksEditor({
   const router = useRouter();
   const [books, setBooks] = useState(initialBooks);
   const [tags, setTags] = useState(initialTags);
-  const [session, setSession] = useState<SessionState>(loggedOut);
+  const [session, setSession] = useState<SessionState>({ authenticated: true });
   const [draft, setDraft] = useState<BookDraft | null>(null);
   const [opened, setOpened] = useState<BookDraft | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -200,13 +252,14 @@ export function BooksEditor({
   const [categoryError, setCategoryError] = useState("");
   const [inlineCategoryError, setInlineCategoryError] = useState("");
   const [renameError, setRenameError] = useState("");
+  const [mobile, setMobile] = useState(false);
   const savingRef = useRef(false);
   const creatingCategoryRef = useRef(false);
   const titleField = useRef<HTMLInputElement>(null);
   const authorField = useRef<HTMLInputElement>(null);
   const linkField = useRef<HTMLInputElement>(null);
   const yearField = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const editButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const renameButtons = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -218,9 +271,6 @@ export function BooksEditor({
   const lastFocus = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<"add" | string | null>(null);
   const savedTimer = useRef<number | null>(null);
-  const closeTimer = useRef<number | null>(null);
-  const backdropArmed = useRef(false);
-  const [closing, setClosing] = useState(false);
   const [sheetBox, setSheetBox] = useState<{
     top: number;
     height: number;
@@ -252,47 +302,40 @@ export function BooksEditor({
   }, []);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!editorOpen || !dialog) {
+    const media = window.matchMedia("(max-width: 800px)");
+    function syncMobile() {
+      setMobile(media.matches);
+    }
+    syncMobile();
+    media.addEventListener("change", syncMobile);
+    return () => {
+      media.removeEventListener("change", syncMobile);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!editorOpen) {
       return;
     }
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    if (coarse) {
-      dialog.focus({ preventScroll: true });
-    } else {
-      titleField.current?.focus({ preventScroll: true });
-    }
-    const body = dialog.querySelector(".gr-custom-editor");
+    const body = document.querySelector("[data-slot=book-editor-body]");
     if (body instanceof HTMLElement) {
       body.scrollTop = 0;
     }
-    for (const field of dialog.querySelectorAll("textarea")) {
-      growTextarea(field);
-    }
-    const previousOverflow = document.body.style.overflow;
-    const previousRootOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.documentElement.style.overflow = previousRootOverflow;
-      if (dialog.open) {
-        dialog.close();
+    for (const field of document.querySelectorAll("[data-slot=book-editor-body] textarea")) {
+      if (field instanceof HTMLTextAreaElement) {
+        growTextarea(field);
       }
-    };
-  }, [editorOpen]);
+    }
+  }, [editorOpen, mobile]);
 
   useEffect(() => {
     if (!editorOpen) {
       return;
     }
     function syncSheet() {
-      const mobile = window.matchMedia("(max-width: 800px)").matches;
+      const narrow = window.matchMedia("(max-width: 800px)").matches;
       const viewport = window.visualViewport;
-      if (!mobile || !viewport) {
+      if (!narrow || !viewport) {
         setSheetBox(null);
         setKeyboardOpen(false);
         return;
@@ -357,9 +400,6 @@ export function BooksEditor({
       if (savedTimer.current) {
         window.clearTimeout(savedTimer.current);
       }
-      if (closeTimer.current) {
-        window.clearTimeout(closeTimer.current);
-      }
     };
   }, []);
 
@@ -383,7 +423,6 @@ export function BooksEditor({
     setInlineCategory("");
     setInlineCategoryError("");
     setConfirmingDiscard(false);
-    setClosing(false);
     returnFocus.current = "add";
   }
 
@@ -405,7 +444,6 @@ export function BooksEditor({
     setInlineCategory("");
     setInlineCategoryError("");
     setConfirmingDiscard(false);
-    setClosing(false);
     returnFocus.current = book.id;
   }
 
@@ -417,29 +455,19 @@ export function BooksEditor({
     setInlineCategory("");
     setInlineCategoryError("");
     setConfirmingDiscard(false);
-    setClosing(false);
     setSheetBox(null);
     setKeyboardOpen(false);
-    closeTimer.current = null;
-  }
-
-  function startClose() {
-    if (closing) {
-      return;
-    }
-    setClosing(true);
-    closeTimer.current = window.setTimeout(finishClose, 150);
   }
 
   function closeEditor() {
-    if (savingRef.current || closing) {
+    if (savingRef.current) {
       return;
     }
-    startClose();
+    finishClose();
   }
 
   function requestClose() {
-    if (savingRef.current || closing) {
+    if (savingRef.current) {
       return;
     }
     if (confirmingDiscard) {
@@ -468,7 +496,7 @@ export function BooksEditor({
   }
 
   async function saveDraft() {
-    if (!draft || savingRef.current || closing) {
+    if (!draft || savingRef.current) {
       return;
     }
     const nextErrors = bookFormErrors(draft);
@@ -554,7 +582,7 @@ export function BooksEditor({
         );
       });
       returnFocus.current = draft.id ? draft.id : "add";
-      startClose();
+      finishClose();
       showSaved();
       router.refresh();
     } catch {
@@ -693,295 +721,272 @@ export function BooksEditor({
     }
   }
 
-  function onBackdropPointerDown(event: PointerEvent<HTMLDialogElement>) {
-    backdropArmed.current = event.target === event.currentTarget;
-  }
-
-  function onBackdropPointerUp(event: PointerEvent<HTMLDialogElement>) {
-    if (backdropArmed.current && event.target === event.currentTarget) {
-      requestClose();
+  function onOpenChange(
+    open: boolean,
+    details: { cancel: () => void },
+  ) {
+    if (open) {
+      return;
     }
-    backdropArmed.current = false;
+    details.cancel();
+    requestClose();
   }
 
-  const editor = draft ? (
-    <dialog
-      ref={dialogRef}
-      className={
-        closing
-          ? "gr-custom-book-dialog gr-custom-book-dialog-closing"
-          : "gr-custom-book-dialog"
-      }
-      aria-labelledby="book-dialog-title"
-      aria-modal="true"
-      aria-busy={saving || closing || undefined}
-      tabIndex={-1}
-      style={
-        sheetBox
-          ? {
-              top: sheetBox.top,
-              height: sheetBox.height,
-              maxHeight: sheetBox.height,
-            }
-          : undefined
-      }
-      onCancel={(event) => {
+  function initialFocus() {
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      return popupRef.current;
+    }
+    return titleField.current;
+  }
+
+  const locked = saving;
+  const title = opened?.id ? "Edit book" : "Add a book";
+  const subtitle = opened?.id ? opened.title : null;
+
+  const editorForm = draft ? (
+    <form
+      id="book-editor"
+      data-slot="book-editor-body"
+      className="gr-custom-editor flex min-h-0 flex-1 flex-col"
+      onSubmit={(event) => {
         event.preventDefault();
-        requestClose();
+        if (!confirmingDiscard) {
+          void saveDraft();
+        }
       }}
-      onPointerDown={onBackdropPointerDown}
-      onPointerUp={onBackdropPointerUp}
-      onPointerCancel={() => {
-        backdropArmed.current = false;
-      }}
+      onKeyDown={onEditorKey}
     >
-      <div className="gr-custom-dialog-head">
-        <div className="gr-custom-dialog-heading">
-          <h2 id="book-dialog-title" className="gr-custom-section-title">
-            {opened?.id ? "Edit book" : "Add a book"}
-          </h2>
-          {opened?.id ? (
-            <p className="gr-custom-dialog-subtitle">{opened.title}</p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          className="gr-custom-dialog-close"
-          aria-label="Close"
-          title="Close"
-          disabled={saving || closing}
-          onClick={requestClose}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M5 5l10 10M15 5L5 15"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
+      <FieldSet className="gr-custom-editor-group">
+        <FieldLegend className="gr-custom-group-title">Book</FieldLegend>
+        <FieldGroup>
+          <Field data-invalid={errors.title ? true : undefined}>
+            <FieldLabel htmlFor="book-title">Title</FieldLabel>
+            <Input
+              id="book-title"
+              ref={titleField}
+              className={controlClass}
+              value={draft.title}
+              disabled={locked}
+              aria-invalid={errors.title ? true : undefined}
+              aria-describedby={errors.title ? "book-title-error" : undefined}
+              onChange={(event) => {
+                setDraft({ ...draft, title: event.target.value });
+              }}
+              onBlur={() => markInvalid("title", draft)}
             />
-          </svg>
-        </button>
-      </div>
-      <form
-        id="book-editor"
-        className="gr-custom-editor"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!confirmingDiscard) {
-            void saveDraft();
-          }
-        }}
-        onKeyDown={onEditorKey}
-      >
-      <section className="gr-custom-editor-group">
-        <h3 className="gr-custom-group-title">Book</h3>
-        <label className="gr-field" htmlFor="book-title">
-          <span className="gr-label">Title</span>
-          <input
-            id="book-title"
-            ref={titleField}
-            className="gr-custom-input"
-            value={draft.title}
-            disabled={saving || closing}
-            aria-invalid={errors.title ? true : undefined}
-            aria-describedby={errors.title ? "book-title-error" : undefined}
-            onChange={(event) => {
-              const next = { ...draft, title: event.target.value };
-              setDraft(next);
-            }}
-            onBlur={() => markInvalid("title", draft)}
-          />
-          <FieldError id="book-title-error" message={errors.title} />
-        </label>
-        <div className="gr-custom-two">
-          <label className="gr-field" htmlFor="book-author">
-            <span className="gr-label">Author</span>
-            <input
-              id="book-author"
-              ref={authorField}
-              className="gr-custom-input"
-              value={draft.authors}
-              disabled={saving || closing}
-              aria-invalid={errors.authors ? true : undefined}
-              aria-describedby={errors.authors ? "book-author-error" : undefined}
+            <ErrorText id="book-title-error" message={errors.title} />
+          </Field>
+          <div className="gr-custom-two">
+            <Field data-invalid={errors.authors ? true : undefined}>
+              <FieldLabel htmlFor="book-author">Author</FieldLabel>
+              <Input
+                id="book-author"
+                ref={authorField}
+                className={controlClass}
+                value={draft.authors}
+                disabled={locked}
+                aria-invalid={errors.authors ? true : undefined}
+                aria-describedby={
+                  errors.authors ? "book-author-error" : undefined
+                }
+                onChange={(event) =>
+                  setDraft({ ...draft, authors: event.target.value })
+                }
+                onBlur={() => markInvalid("authors", draft)}
+              />
+              <ErrorText id="book-author-error" message={errors.authors} />
+            </Field>
+            <Field data-invalid={errors.link ? true : undefined}>
+              <FieldLabel htmlFor="book-link">Link</FieldLabel>
+              <Input
+                id="book-link"
+                ref={linkField}
+                className={controlClass}
+                inputMode="url"
+                value={draft.link}
+                disabled={locked}
+                aria-invalid={errors.link ? true : undefined}
+                aria-describedby={
+                  errors.link
+                    ? "book-link-error book-link-help"
+                    : "book-link-help"
+                }
+                onChange={(event) =>
+                  setDraft({ ...draft, link: event.target.value })
+                }
+                onBlur={() => markInvalid("link", draft)}
+              />
+              <FieldDescription id="book-link-help">
+                Full address, starting with https://
+              </FieldDescription>
+              <ErrorText id="book-link-error" message={errors.link} />
+            </Field>
+          </div>
+          <Field className="gr-custom-half">
+            <FieldLabel htmlFor="book-genre">Genre</FieldLabel>
+            <Input
+              id="book-genre"
+              className={controlClass}
+              value={draft.genre}
+              disabled={locked}
               onChange={(event) =>
-                setDraft({ ...draft, authors: event.target.value })
+                setDraft({ ...draft, genre: event.target.value })
               }
-              onBlur={() => markInvalid("authors", draft)}
             />
-            <FieldError id="book-author-error" message={errors.authors} />
-          </label>
-          <label className="gr-field" htmlFor="book-link">
-            <span className="gr-label">Link</span>
-            <input
-              id="book-link"
-              ref={linkField}
-              className="gr-custom-input"
-              inputMode="url"
-              value={draft.link}
-              disabled={saving || closing}
-              aria-invalid={errors.link ? true : undefined}
-              aria-describedby={
-                errors.link ? "book-link-error book-link-help" : "book-link-help"
-              }
-              onChange={(event) =>
-                setDraft({ ...draft, link: event.target.value })
-              }
-              onBlur={() => markInvalid("link", draft)}
-            />
-            <p className="gr-helper" id="book-link-help">
-              Full address, starting with https://
-            </p>
-            <FieldError id="book-link-error" message={errors.link} />
-          </label>
-        </div>
-        <label className="gr-field gr-custom-half" htmlFor="book-genre">
-          <span className="gr-label">Genre</span>
-          <input
-            id="book-genre"
-            className="gr-custom-input"
-            value={draft.genre}
-            disabled={saving || closing}
-            onChange={(event) =>
-              setDraft({ ...draft, genre: event.target.value })
-            }
-          />
-        </label>
-      </section>
-      <section className="gr-custom-editor-group">
-        <h3 className="gr-custom-group-title">Reading</h3>
-        <label className="gr-field gr-custom-half" htmlFor="book-status">
-          <span className="gr-label">Status</span>
-          <select
-            id="book-status"
-            className="gr-custom-input"
-            value={draft.status}
-            disabled={saving || closing}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                status: event.target.value as BookStatus,
-              })
-            }
-          >
-            {EDITOR_STATUS_ORDER.map((value) => (
-              <option key={value} value={value}>
-                {BOOK_STATUS_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="gr-custom-rating-set">
-          <legend className="gr-label">Rating</legend>
-          <div className="gr-custom-rating">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <label
-                key={value}
-                className={
-                  draft.rating === String(value)
-                    ? "gr-custom-rating-btn gr-custom-rating-on"
-                    : "gr-custom-rating-btn"
+          </Field>
+        </FieldGroup>
+      </FieldSet>
+      <FieldSet className="gr-custom-editor-group">
+        <FieldLegend className="gr-custom-group-title">Reading</FieldLegend>
+        <FieldGroup>
+          <Field className="gr-custom-half">
+            <FieldLabel htmlFor="book-status">Status</FieldLabel>
+            <Select
+              items={statusItems}
+              value={draft.status}
+              disabled={locked}
+              onValueChange={(value) => {
+                if (!value) {
+                  return;
+                }
+                setDraft({ ...draft, status: value as BookStatus });
+              }}
+            >
+              <SelectTrigger
+                id="book-status"
+                className={`${controlClass} w-full`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  {statusItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel id="book-rating-label">Rating</FieldLabel>
+            <div className="flex flex-wrap items-center gap-2">
+              <ToggleGroup
+                aria-labelledby="book-rating-label"
+                value={draft.rating ? [draft.rating] : []}
+                disabled={locked}
+                variant="outline"
+                spacing={2}
+                onValueChange={(value) =>
+                  setDraft({ ...draft, rating: value[0] ?? "" })
                 }
               >
-                <input
-                  className="gr-visually-hidden"
-                  type="radio"
-                  name="book-rating"
-                  value={value}
-                  checked={draft.rating === String(value)}
-                  disabled={saving || closing}
-                  onChange={() => setDraft({ ...draft, rating: String(value) })}
-                />
-                {value}
-              </label>
-            ))}
-            {draft.rating ? (
-              <button
-                type="button"
-                className="gr-button-quiet"
-                disabled={saving || closing}
-                onClick={() => setDraft({ ...draft, rating: "" })}
-              >
-                Clear rating
-              </button>
-            ) : null}
-          </div>
-        </fieldset>
-        <div className="gr-custom-read-when">
-          <label className="gr-field gr-custom-year" htmlFor="book-year">
-            <span className="gr-label">Year read</span>
-            <input
-              id="book-year"
-              ref={yearField}
-              className="gr-custom-input"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={4}
-              value={draft.readYear}
-              disabled={saving || closing}
-              aria-invalid={errors.readYear ? true : undefined}
-              aria-describedby={errors.readYear ? "book-year-error" : undefined}
-              onChange={(event) =>
-                setDraft({ ...draft, readYear: event.target.value })
-              }
-              onBlur={() => markInvalid("readYear", draft)}
-            />
-            <FieldError id="book-year-error" message={errors.readYear} />
-          </label>
-          <label className="gr-field gr-custom-month" htmlFor="book-month">
-            <span className="gr-label">Month read</span>
-            <select
-              id="book-month"
-              className="gr-custom-input"
-              value={draft.readMonth}
-              disabled={saving || closing}
-              aria-describedby="book-month-help"
-              onChange={(event) =>
-                setDraft({ ...draft, readMonth: event.target.value })
-              }
-            >
-              <option value="">No month</option>
-              {MONTH_LABELS.map((label, index) => (
-                <option key={label} value={index + 1}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <p className="gr-helper" id="book-month-help">
-              Needs a year.
-            </p>
-          </label>
-        </div>
-      </section>
-      <fieldset className="gr-custom-editor-group">
-        <legend className="gr-custom-group-title">Categories</legend>
-        {tags.length === 0 ? (
-          <p className="gr-meta">No categories yet.</p>
-        ) : (
-          <div className="gr-custom-chips">
-            {tags.map((tag) => {
-              const assigned = draft.categoryIds.includes(tag.id);
-              return (
-                <label
-                  key={tag.id}
-                  className={
-                    assigned
-                      ? "gr-custom-chip gr-custom-chip-on"
-                      : "gr-custom-chip"
-                  }
+                {["1", "2", "3", "4", "5"].map((value) => (
+                  <ToggleGroupItem
+                    key={value}
+                    value={value}
+                    className="size-11"
+                    aria-label={value}
+                  >
+                    {value}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {draft.rating ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="min-h-11"
+                  disabled={locked}
+                  onClick={() => setDraft({ ...draft, rating: "" })}
                 >
-                  <input
-                    className="gr-visually-hidden"
-                    type="checkbox"
-                    checked={assigned}
-                    disabled={saving || closing}
-                    onChange={() =>
+                  Clear rating
+                </Button>
+              ) : null}
+            </div>
+          </Field>
+          <div className="gr-custom-read-when">
+            <Field
+              className="gr-custom-year"
+              data-invalid={errors.readYear ? true : undefined}
+            >
+              <FieldLabel htmlFor="book-year">Year read</FieldLabel>
+              <Input
+                id="book-year"
+                ref={yearField}
+                className={controlClass}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                value={draft.readYear}
+                disabled={locked}
+                aria-invalid={errors.readYear ? true : undefined}
+                aria-describedby={
+                  errors.readYear ? "book-year-error" : undefined
+                }
+                onChange={(event) =>
+                  setDraft({ ...draft, readYear: event.target.value })
+                }
+                onBlur={() => markInvalid("readYear", draft)}
+              />
+              <ErrorText id="book-year-error" message={errors.readYear} />
+            </Field>
+            <Field className="gr-custom-month">
+              <FieldLabel htmlFor="book-month">Month read</FieldLabel>
+              <Select
+                items={monthItems}
+                value={draft.readMonth || "none"}
+                disabled={locked}
+                onValueChange={(value) =>
+                  setDraft({
+                    ...draft,
+                    readMonth: !value || value === "none" ? "" : value,
+                  })
+                }
+              >
+                <SelectTrigger
+                  id="book-month"
+                  className={`${controlClass} w-full`}
+                  aria-describedby="book-month-help"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {monthItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription id="book-month-help">
+                Needs a year.
+              </FieldDescription>
+            </Field>
+          </div>
+        </FieldGroup>
+      </FieldSet>
+      <FieldSet className="gr-custom-editor-group">
+        <FieldLegend className="gr-custom-group-title">Categories</FieldLegend>
+        <FieldGroup>
+          {tags.length === 0 ? (
+            <p className="gr-meta">No categories yet.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {tags.map((tag) => {
+                const assigned = draft.categoryIds.includes(tag.id);
+                const name = pickText(tag.name, "en");
+                return (
+                  <Toggle
+                    key={tag.id}
+                    variant="outline"
+                    pressed={assigned}
+                    disabled={locked}
+                    className="min-h-11 px-4"
+                    onPressedChange={() =>
                       setDraft({
                         ...draft,
                         categoryIds: assigned
@@ -989,168 +994,262 @@ export function BooksEditor({
                           : [...draft.categoryIds, tag.id],
                       })
                     }
-                  />
-                  {assigned ? "✓ " : ""}
-                  {pickText(tag.name, "en")}
-                </label>
-              );
-            })}
-          </div>
-        )}
-        <div className="gr-custom-inline-create">
-          <label className="gr-field" htmlFor="book-new-category">
-            <span className="gr-label">New category</span>
-            <input
-              id="book-new-category"
-              className="gr-custom-input"
-              value={inlineCategory}
-              disabled={saving || creatingCategory}
-              aria-invalid={inlineCategoryError ? true : undefined}
-              aria-describedby={
-                inlineCategoryError ? "book-new-category-error" : undefined
-              }
-              onChange={(event) => setInlineCategory(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void createCategory(inlineCategory, true);
+                  >
+                    {assigned ? `✓ ${name}` : name}
+                  </Toggle>
+                );
+              })}
+            </div>
+          )}
+          <div className="gr-custom-inline-create flex">
+            <Field
+              className="min-w-0"
+              data-invalid={inlineCategoryError ? true : undefined}
+            >
+              <FieldLabel htmlFor="book-new-category">New category</FieldLabel>
+              <Input
+                id="book-new-category"
+                className={controlClass}
+                value={inlineCategory}
+                disabled={locked || creatingCategory}
+                aria-invalid={inlineCategoryError ? true : undefined}
+                aria-describedby={
+                  inlineCategoryError ? "book-new-category-error" : undefined
                 }
+                onChange={(event) => setInlineCategory(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void createCategory(inlineCategory, true);
+                  }
+                }}
+              />
+              <ErrorText
+                id="book-new-category-error"
+                message={inlineCategoryError}
+              />
+            </Field>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={locked || creatingCategory}
+              onClick={() => void createCategory(inlineCategory, true)}
+            >
+              Create
+            </Button>
+          </div>
+        </FieldGroup>
+      </FieldSet>
+      <FieldSet className="gr-custom-editor-group">
+        <FieldLegend className="gr-custom-group-title">Notes</FieldLegend>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="book-description">Description</FieldLabel>
+            <Textarea
+              id="book-description"
+              className="gr-custom-textarea min-h-24 text-base md:text-base"
+              value={draft.description}
+              disabled={locked}
+              onChange={(event) => {
+                setDraft({ ...draft, description: event.target.value });
+                growTextarea(event.currentTarget);
               }}
             />
-            <FieldError
-              id="book-new-category-error"
-              message={inlineCategoryError}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="book-review">Review</FieldLabel>
+            <Textarea
+              id="book-review"
+              className="gr-custom-textarea gr-custom-review min-h-40 text-base md:text-base"
+              value={draft.review}
+              disabled={locked}
+              onChange={(event) => {
+                setDraft({ ...draft, review: event.target.value });
+                growTextarea(event.currentTarget);
+              }}
             />
-          </label>
-          <button
-            type="button"
-            className="gr-button-secondary"
-            disabled={saving || creatingCategory}
-            onClick={() => void createCategory(inlineCategory, true)}
-          >
-            Create
-          </button>
-        </div>
-      </fieldset>
-      <section className="gr-custom-editor-group">
-        <h3 className="gr-custom-group-title">Notes</h3>
-        <label className="gr-field" htmlFor="book-description">
-          <span className="gr-label">Description</span>
-          <textarea
-            id="book-description"
-            className="gr-custom-input gr-custom-textarea"
-            value={draft.description}
-            disabled={saving || closing}
-            onChange={(event) => {
-              setDraft({ ...draft, description: event.target.value });
-              growTextarea(event.currentTarget);
-            }}
-          />
-        </label>
-        <label className="gr-field" htmlFor="book-review">
-          <span className="gr-label">Review</span>
-          <textarea
-            id="book-review"
-            className="gr-custom-input gr-custom-textarea gr-custom-review"
-            value={draft.review}
-            disabled={saving || closing}
-            onChange={(event) => {
-              setDraft({ ...draft, review: event.target.value });
-              growTextarea(event.currentTarget);
-            }}
-          />
-        </label>
-      </section>
-      </form>
-      <div
-        className={
-          keyboardOpen
-            ? "gr-custom-dialog-foot gr-custom-dialog-foot-keyboard"
-            : "gr-custom-dialog-foot"
-        }
-      >
-        <p className="gr-visually-hidden" role="status">
-          {saving ? "Saving" : ""}
-        </p>
-        {saveError ? (
-          <p className="gr-error" role="alert">
-            <span className="gr-custom-error-mark">!</span>
-            {saveError}
-          </p>
-        ) : null}
-        {confirmingDiscard ? (
-          <div className="gr-custom-dialog-actions gr-custom-dialog-confirm">
-            <p>Discard unsaved changes?</p>
-            <button
-              type="button"
-              className="gr-button-secondary"
-              onClick={closeEditor}
-            >
-              Discard
-            </button>
-            <button
-              type="button"
-              className="gr-button-primary"
-              autoFocus
-              onClick={keepEditing}
-            >
-              Keep editing
-            </button>
-          </div>
-        ) : (
-          <div className="gr-custom-dialog-actions">
-            <button
-              type="button"
-              className="gr-button-secondary"
-              disabled={saving || closing}
-              onClick={requestClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="book-editor"
-              className="gr-button-primary gr-custom-dialog-save"
-              disabled={saving || closing}
-            >
-              {saving ? "Saving" : "Save"}
-            </button>
-          </div>
-        )}
-      </div>
-    </dialog>
+          </Field>
+        </FieldGroup>
+      </FieldSet>
+    </form>
   ) : null;
 
-  function publicBook(book: Book) {
-    return (
-      <li key={book.id} className="gr-custom-book">
-        <p className="gr-custom-book-title">{pickText(book.title, "en")}</p>
-        <p className="gr-meta">{pickText(book.authors, "en")}</p>
-      </li>
-    );
-  }
+  const footer = (
+    <>
+      <p className="gr-visually-hidden" role="status">
+        {saving ? "Saving" : ""}
+      </p>
+      {saveError ? (
+        <p className="gr-error" role="alert">
+          <span className="gr-custom-error-mark">!</span>
+          {saveError}
+        </p>
+      ) : null}
+      {confirmingDiscard ? (
+        <div className="gr-custom-dialog-actions gr-custom-dialog-confirm">
+          <p>Discard unsaved changes?</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={closeEditor}
+          >
+            Discard
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11"
+            autoFocus
+            onClick={keepEditing}
+          >
+            Keep editing
+          </Button>
+        </div>
+      ) : (
+        <div className="gr-custom-dialog-actions">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={locked}
+            onClick={requestClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="book-editor"
+            className="gr-custom-dialog-save min-h-11"
+            disabled={locked}
+          >
+            {saving ? "Saving" : "Save"}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  const closeButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-11"
+      aria-label="Close"
+      title="Close"
+      disabled={locked}
+      onClick={requestClose}
+    >
+      <XIcon />
+      <span className="sr-only">Close</span>
+    </Button>
+  );
+
+  const heading = (
+    <div className="gr-custom-dialog-heading min-w-0">
+      {mobile ? (
+        <>
+          <SheetTitle className="gr-custom-section-title">{title}</SheetTitle>
+          {subtitle ? (
+            <SheetDescription className="gr-custom-dialog-subtitle">
+              {subtitle}
+            </SheetDescription>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <DialogTitle className="gr-custom-section-title">{title}</DialogTitle>
+          {subtitle ? (
+            <DialogDescription className="gr-custom-dialog-subtitle">
+              {subtitle}
+            </DialogDescription>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+
+  const editor = draft ? (
+    mobile ? (
+      <Sheet open={editorOpen} onOpenChange={onOpenChange}>
+        <SheetContent
+          ref={popupRef}
+          side="bottom"
+          showCloseButton={false}
+          initialFocus={initialFocus}
+          aria-busy={saving || undefined}
+          className="inset-0 flex h-dvh max-h-dvh w-full max-w-none flex-col gap-0 rounded-none border-0 p-0 shadow-none"
+          style={
+            sheetBox
+              ? {
+                  top: sheetBox.top,
+                  height: sheetBox.height,
+                  maxHeight: sheetBox.height,
+                }
+              : undefined
+          }
+        >
+          <SheetHeader className="gr-custom-dialog-head flex-row items-center">
+            {heading}
+            {closeButton}
+          </SheetHeader>
+          {editorForm}
+          <SheetFooter
+            className={
+              keyboardOpen
+                ? "gr-custom-dialog-foot gr-custom-dialog-foot-keyboard mt-0 gap-3"
+                : "gr-custom-dialog-foot mt-0 gap-3"
+            }
+          >
+            {footer}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    ) : (
+      <Dialog open={editorOpen} onOpenChange={onOpenChange}>
+        <DialogContent
+          ref={popupRef}
+          showCloseButton={false}
+          initialFocus={initialFocus}
+          aria-busy={saving || undefined}
+          className="flex h-[calc(100dvh-48px)] max-h-[calc(100dvh-48px)] w-[min(640px,calc(100%-48px))] max-w-none flex-col gap-0 overflow-hidden rounded-[var(--radius-surface)] border border-[var(--border-strong)] bg-background p-0 shadow-none ring-0 sm:max-w-none"
+        >
+          <DialogHeader className="gr-custom-dialog-head flex-row items-center">
+            {heading}
+            {closeButton}
+          </DialogHeader>
+          {editorForm}
+          <DialogFooter className="gr-custom-dialog-foot mx-0 mb-0 rounded-none border-t bg-background p-0 sm:flex-col sm:justify-start">
+            {footer}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+  ) : null;
 
   function ownerRow(book: Book) {
-    const title = pickText(book.title, "en");
+    const bookTitle = pickText(book.title, "en");
     return (
       <li key={book.id} className="gr-custom-owner-book">
         <div className="gr-custom-owner-row">
           <div className="gr-custom-owner-copy">
-            <p className="gr-custom-owner-title">{title}</p>
+            <p className="gr-custom-owner-title">{bookTitle}</p>
             <p className="gr-meta">{ownerMeta(book)}</p>
           </div>
-          <button
+          <Button
             type="button"
-            className="gr-button-secondary"
+            variant="outline"
+            className="min-h-11 shrink-0"
             aria-haspopup="dialog"
-            aria-label={`Edit ${title}`}
+            aria-label={`Edit ${bookTitle}`}
             ref={(node) => {
               editButtons.current[book.id] = node;
             }}
             onClick={() => openEdit(book)}
           >
             Edit
-          </button>
+          </Button>
         </div>
       </li>
     );
@@ -1160,32 +1259,36 @@ export function BooksEditor({
     <section className="gr-custom-category-panel">
       <h2 className="gr-custom-section-title">Categories</h2>
       <form
-        className="gr-custom-category-form"
+        className="gr-custom-category-form flex"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void createCategory(newCategory, false);
         }}
       >
-        <label className="gr-field" htmlFor="new-category">
-          <span className="gr-label">New category</span>
-          <input
+        <Field
+          className="min-w-0"
+          data-invalid={categoryError ? true : undefined}
+        >
+          <FieldLabel htmlFor="new-category">New category</FieldLabel>
+          <Input
             id="new-category"
-            className="gr-custom-input"
+            className={controlClass}
             value={newCategory}
             disabled={creatingCategory}
             aria-invalid={categoryError ? true : undefined}
             aria-describedby={categoryError ? "new-category-error" : undefined}
             onChange={(event) => setNewCategory(event.target.value)}
           />
-          <FieldError id="new-category-error" message={categoryError} />
-        </label>
-        <button
+          <ErrorText id="new-category-error" message={categoryError} />
+        </Field>
+        <Button
           type="submit"
-          className="gr-button-secondary"
+          variant="outline"
+          className="min-h-11"
           disabled={creatingCategory}
         >
           Create
-        </button>
+        </Button>
       </form>
       {tags.length > 0 ? (
         <ul className="gr-custom-category-list">
@@ -1193,7 +1296,7 @@ export function BooksEditor({
             <li key={tag.id} className="gr-custom-category-item">
               {renaming === tag.id ? (
                 <form
-                  className="gr-custom-rename-form"
+                  className="gr-custom-rename-form flex w-full flex-col gap-3"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void saveRename(tag);
@@ -1210,27 +1313,30 @@ export function BooksEditor({
                     }
                   }}
                 >
-                  <label className="gr-field" htmlFor={`rename-${tag.id}`}>
-                    <span className="gr-label">Category name</span>
-                    <input
+                  <Field data-invalid={renameError ? true : undefined}>
+                    <FieldLabel htmlFor={`rename-${tag.id}`}>
+                      Category name
+                    </FieldLabel>
+                    <Input
                       id={`rename-${tag.id}`}
-                      className="gr-custom-input"
+                      className={controlClass}
                       value={renameDraft}
                       onChange={(event) => setRenameDraft(event.target.value)}
                       autoFocus
                     />
-                    <FieldError
+                    <ErrorText
                       id={`rename-${tag.id}-error`}
                       message={renameError}
                     />
-                  </label>
+                  </Field>
                   <div className="gr-custom-actions">
-                    <button type="submit" className="gr-button-secondary">
+                    <Button type="submit" variant="outline" className="min-h-11">
                       Save name
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="gr-button-secondary"
+                      variant="outline"
+                      className="min-h-11"
                       onClick={() => {
                         setRenaming(null);
                         setRenameError("");
@@ -1241,12 +1347,12 @@ export function BooksEditor({
                       }}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </form>
               ) : confirmingDelete === tag.id ? (
                 <div
-                  className="gr-custom-category-confirm"
+                  className="gr-custom-category-confirm flex w-full flex-col gap-3"
                   onKeyDown={(event) => {
                     if (event.key === "Escape") {
                       event.preventDefault();
@@ -1263,16 +1369,18 @@ export function BooksEditor({
                     books.
                   </p>
                   <div className="gr-custom-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="gr-button-secondary"
+                      variant="outline"
+                      className="min-h-11"
                       onClick={() => void removeCategory(tag)}
                     >
                       Delete
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="gr-button-secondary"
+                      variant="outline"
+                      className="min-h-11"
                       autoFocus
                       onClick={() => {
                         setConfirmingDelete(null);
@@ -1283,16 +1391,17 @@ export function BooksEditor({
                       }}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
                 <>
                   <p>{pickText(tag.name, "en")}</p>
                   <div className="gr-custom-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="gr-button-quiet"
+                      variant="link"
+                      className="min-h-11"
                       ref={(node) => {
                         renameButtons.current[tag.id] = node;
                       }}
@@ -1304,10 +1413,11 @@ export function BooksEditor({
                       }}
                     >
                       Rename
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="gr-button-quiet"
+                      variant="link"
+                      className="min-h-11"
                       ref={(node) => {
                         deleteButtons.current[tag.id] = node;
                       }}
@@ -1317,7 +1427,7 @@ export function BooksEditor({
                       }}
                     >
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -1330,63 +1440,49 @@ export function BooksEditor({
     </section>
   ) : null;
 
+  if (!session.authenticated) {
+    return null;
+  }
+
   return (
     <SiteLayout rail={<SiteNav current="/books" />} railEnd={<OwnerRail />}>
-      <div
-        className={
-          session.authenticated
-            ? "gr-custom-books gr-custom-books-owner"
-            : "gr-custom-books"
-        }
-      >
-        {session.authenticated ? (
-          <div className="gr-custom-books-head">
-            <h1 className="gr-title">Books</h1>
-            <button
-              ref={addButton}
+      <div className="gr-custom-books gr-custom-books-owner">
+        <div className="gr-custom-books-head">
+          <h1 className="gr-title">Books</h1>
+          <Button
+            ref={addButton}
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            aria-haspopup="dialog"
+            onClick={openAdd}
+          >
+            Add a book
+          </Button>
+        </div>
+        <p className="gr-status" role="status">
+          {status}
+        </p>
+        {books.length === 0 ? (
+          <div className="gr-custom-empty-owner">
+            <p>No books yet.</p>
+            <Button
               type="button"
-              className="gr-button-secondary"
-              aria-haspopup="dialog"
+              variant="outline"
+              className="min-h-11"
               onClick={openAdd}
             >
               Add a book
-            </button>
+            </Button>
           </div>
         ) : (
-          <h1 className="gr-title">Books</h1>
-        )}
-        {session.authenticated ? (
-          <p className="gr-status" role="status">
-            {status}
-          </p>
-        ) : null}
-        {session.authenticated ? (
-          books.length === 0 ? (
-            <div className="gr-custom-empty-owner">
-              <p>No books yet.</p>
-              <button
-                type="button"
-                className="gr-button-secondary"
-                onClick={openAdd}
-              >
-                Add a book
-              </button>
-            </div>
-          ) : (
-            <ul className="gr-custom-owner-list">
-              {books.map((book) => ownerRow(book))}
-            </ul>
-          )
-        ) : (
-          <ul>
-            {books.map((book) => publicBook(book))}
+          <ul className="gr-custom-owner-list">
+            {books.map((book) => ownerRow(book))}
           </ul>
         )}
         {categoryTools}
       </div>
-      {editor && typeof document !== "undefined"
-        ? createPortal(editor, document.body)
-        : null}
+      {editor}
     </SiteLayout>
   );
 }
