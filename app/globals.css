@@ -17,6 +17,29 @@
     padding: 0;
     min-inline-size: 0;
   }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  button[data-slot="button"],
+  button[data-slot="toggle"],
+  button[data-slot="toggle-group-item"],
+  button[data-slot="select-trigger"] {
+    appearance: none;
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
+[data-slot="toggle-group-item"][aria-pressed="true"],
+[data-slot="toggle-group-item"][data-pressed] {
+  background: var(--text);
+  color: var(--background);
+  border-color: var(--text);
 }
 
 *,

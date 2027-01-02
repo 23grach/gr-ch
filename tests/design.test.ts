@@ -82,6 +82,12 @@ test("page CSS uses tokens and keeps links underlined", () => {
   assert.doesNotMatch(css, /@import "tailwindcss";/);
   assert.match(css, /--foreground: var\(--text\);/);
   assert.match(css, /--primary: var\(--text\);/);
+  assert.match(css, /font-family: inherit;/);
+  assert.match(css, /button\[data-slot="button"\]/);
+  assert.match(
+    css,
+    /\[data-slot="toggle-group-item"\]\[aria-pressed="true"\]/,
+  );
   assert.match(css, /prefers-color-scheme: dark/);
   assert.doesNotMatch(css, /oklch\(/);
   assert.doesNotMatch(css, /\.dark \{/);

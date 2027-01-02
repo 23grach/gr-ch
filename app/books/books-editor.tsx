@@ -886,7 +886,7 @@ export function BooksEditor({
                   <ToggleGroupItem
                     key={value}
                     value={value}
-                    className="size-11"
+                    className="size-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground"
                     aria-label={value}
                   >
                     {value}
@@ -897,7 +897,7 @@ export function BooksEditor({
                 <Button
                   type="button"
                   variant="link"
-                  className="min-h-11"
+                  className="min-h-11 underline"
                   disabled={locked}
                   onClick={() => setDraft({ ...draft, rating: "" })}
                 >
@@ -1401,7 +1401,7 @@ export function BooksEditor({
                     <Button
                       type="button"
                       variant="link"
-                      className="min-h-11"
+                      className="min-h-11 underline"
                       ref={(node) => {
                         renameButtons.current[tag.id] = node;
                       }}
@@ -1417,7 +1417,7 @@ export function BooksEditor({
                     <Button
                       type="button"
                       variant="link"
-                      className="min-h-11"
+                      className="min-h-11 underline"
                       ref={(node) => {
                         deleteButtons.current[tag.id] = node;
                       }}
