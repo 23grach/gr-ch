@@ -368,6 +368,10 @@ textarea:focus-visible,
   margin-top: var(--space-3);
 }
 
+.gr-custom-login-submit {
+  min-width: 7.5rem;
+}
+
 .gr-custom-book-dialog {
   width: min(640px, calc(100% - var(--space-12)));
   max-width: min(640px, calc(100% - var(--space-12)));
@@ -547,12 +551,21 @@ textarea:focus-visible,
   overscroll-behavior: contain;
   scroll-padding-block: var(--space-2);
   padding: var(--space-6);
+  padding-bottom: var(--space-8);
 }
 
 .gr-custom-editor-group {
   gap: var(--space-4);
+  margin: 0;
+  padding: 0;
   padding-top: var(--space-6);
+  border: 0;
   border-top: var(--hairline) solid var(--border);
+  min-inline-size: 0;
+}
+
+.gr-custom-editor-group > legend {
+  padding: 0;
 }
 
 .gr-custom-editor-group:first-child {
@@ -667,8 +680,8 @@ select.gr-custom-input {
   padding: 0 var(--space-4);
 }
 
-.gr-custom-rating-btn:hover,
-.gr-custom-chip:hover {
+.gr-custom-rating-btn:hover:not(.gr-custom-rating-on),
+.gr-custom-chip:hover:not(.gr-custom-chip-on) {
   background: var(--fill);
 }
 
@@ -737,7 +750,7 @@ select.gr-custom-input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .gr-button-secondary:hover:not(:disabled),

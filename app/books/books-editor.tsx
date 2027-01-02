@@ -209,6 +209,12 @@ export function BooksEditor({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const editButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const renameButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const deleteButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const returnCategoryFocus = useRef<{
+    kind: "rename" | "delete";
+    id: string;
+  } | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<"add" | string | null>(null);
   const savedTimer = useRef<number | null>(null);
@@ -277,7 +283,7 @@ export function BooksEditor({
         dialog.close();
       }
     };
-  }, [editorOpen, draft?.id]);
+  }, [editorOpen]);
 
   useEffect(() => {
     if (!editorOpen) {
@@ -318,6 +324,19 @@ export function BooksEditor({
     }
     editButtons.current[target]?.focus({ preventScroll: true });
   }, [editorOpen, books]);
+
+  useEffect(() => {
+    if (renaming || confirmingDelete || !returnCategoryFocus.current) {
+      return;
+    }
+    const target = returnCategoryFocus.current;
+    returnCategoryFocus.current = null;
+    if (target.kind === "rename") {
+      renameButtons.current[target.id]?.focus({ preventScroll: true });
+      return;
+    }
+    deleteButtons.current[target.id]?.focus({ preventScroll: true });
+  }, [renaming, confirmingDelete, tags]);
 
   useEffect(() => {
     if (!dirty) {
@@ -495,7 +514,6 @@ export function BooksEditor({
         id = body.book.id;
         createdUntitled = true;
         setDraft({ ...draft, id });
-        setOpened({ ...draft, id });
         setBooks((current) => [...current, body.book]);
       }
       const response = await fetch("/api/books", {
@@ -629,6 +647,7 @@ export function BooksEditor({
     );
     setRenaming(null);
     setRenameError("");
+    returnCategoryFocus.current = { kind: "rename", id: tag.id };
   }
 
   async function removeCategory(tag: Tag) {
@@ -657,6 +676,7 @@ export function BooksEditor({
         : current,
     );
     setConfirmingDelete(null);
+    returnCategoryFocus.current = { kind: "delete", id: tag.id };
   }
 
   function onEditorKey(event: KeyboardEvent<HTMLFormElement>) {
@@ -718,9 +738,9 @@ export function BooksEditor({
       <div className="gr-custom-dialog-head">
         <div className="gr-custom-dialog-heading">
           <h2 id="book-dialog-title" className="gr-custom-section-title">
-            {draft.id ? "Edit book" : "Add a book"}
+            {opened?.id ? "Edit book" : "Add a book"}
           </h2>
-          {draft.id && opened ? (
+          {opened?.id ? (
             <p className="gr-custom-dialog-subtitle">{opened.title}</p>
           ) : null}
         </div>
@@ -1049,6 +1069,9 @@ export function BooksEditor({
             : "gr-custom-dialog-foot"
         }
       >
+        <p className="gr-visually-hidden" role="status">
+          {saving ? "Saving" : ""}
+        </p>
         {saveError ? (
           <p className="gr-error" role="alert">
             <span className="gr-custom-error-mark">!</span>
@@ -1180,6 +1203,10 @@ export function BooksEditor({
                       event.preventDefault();
                       setRenaming(null);
                       setRenameError("");
+                      returnCategoryFocus.current = {
+                        kind: "rename",
+                        id: tag.id,
+                      };
                     }
                   }}
                 >
@@ -1207,6 +1234,10 @@ export function BooksEditor({
                       onClick={() => {
                         setRenaming(null);
                         setRenameError("");
+                        returnCategoryFocus.current = {
+                          kind: "rename",
+                          id: tag.id,
+                        };
                       }}
                     >
                       Cancel
@@ -1220,6 +1251,10 @@ export function BooksEditor({
                     if (event.key === "Escape") {
                       event.preventDefault();
                       setConfirmingDelete(null);
+                      returnCategoryFocus.current = {
+                        kind: "delete",
+                        id: tag.id,
+                      };
                     }
                   }}
                 >
@@ -1239,7 +1274,13 @@ export function BooksEditor({
                       type="button"
                       className="gr-button-secondary"
                       autoFocus
-                      onClick={() => setConfirmingDelete(null)}
+                      onClick={() => {
+                        setConfirmingDelete(null);
+                        returnCategoryFocus.current = {
+                          kind: "delete",
+                          id: tag.id,
+                        };
+                      }}
                     >
                       Cancel
                     </button>
@@ -1252,6 +1293,9 @@ export function BooksEditor({
                     <button
                       type="button"
                       className="gr-button-quiet"
+                      ref={(node) => {
+                        renameButtons.current[tag.id] = node;
+                      }}
                       onClick={() => {
                         setRenaming(tag.id);
                         setRenameDraft(pickText(tag.name, "en"));
@@ -1264,6 +1308,9 @@ export function BooksEditor({
                     <button
                       type="button"
                       className="gr-button-quiet"
+                      ref={(node) => {
+                        deleteButtons.current[tag.id] = node;
+                      }}
                       onClick={() => {
                         setConfirmingDelete(tag.id);
                         setRenaming(null);

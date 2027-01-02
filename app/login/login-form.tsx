@@ -257,7 +257,7 @@ function LoginFormInner() {
               </label>
               <button
                 type="submit"
-                className="gr-button-primary"
+                className="gr-button-primary gr-custom-login-submit"
                 disabled={loggingIn}
               >
                 {loggingIn ? "Logging in" : "Log in"}
